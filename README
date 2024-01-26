@@ -1,0 +1,19 @@
+project 1
+
+The purpose of this project is to familiarize students with the opsys eviornment, 
+while ensuring basic programing and compiling knowledge required for future
+projects.
+
+Two executables have been created user and oss. user takes one int argument that is 
+the number of time the loop is to run. The main loop prints pid ppid and curent loop
+iteration sleeps for 1 second and reprints pid ppid and loop iteration. oss uses 
+command line args for number of processes to create number of iterations and number 
+of simultanious processes. 
+
+Use the supplied makefile to compile with the command make all.
+
+show oss usage: oss [-h] [-n proc] [-s simul] [-t iter]
+  -h help prints help and usage information
+  -n proc - the total number of processes to spawn
+  -s simul - the number of processes to run simultaniously
+  -t iter - the number of iterations the user procress will run

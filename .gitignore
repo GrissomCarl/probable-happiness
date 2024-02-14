@@ -1,2 +1,14 @@
+# vs code data and settings
 .vscode
+
+# object files
 *.o
+
+# additional resources
+resource
+
+# executables
+user
+oss
+
+

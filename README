@@ -1,0 +1,10 @@
+CMP SCI 4760  Project 2 Carl Grissom  02/14/2024
+
+
+usage: 
+
+
+Example: 
+./oss -n 3 -s 2 -t 5 -i 50000 
+
+

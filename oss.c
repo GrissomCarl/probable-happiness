@@ -25,41 +25,63 @@
     x      x       x     x     x
     ...
 */
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <sys/wait.h>
-#include <unistd.h>
 
-const int p_table_size = 20;
+#include "oss.h"
 
-struct PCB {
-  int occupied;     // true or false
-  pid_t pid;        // process id of this child
-  int startSeconds; // time when forked
-  int startNano;    // time when forked
-}; 
-
-void print_pcb() {
-
-}
-
-void print_status() {
-  printf("%s PID: %d SysClockS: %d SysClockNano: %ld\n", "test", getpid(), 0, 0);
-  print("Process Table:\n");
-  print("Entry Occupied PID  StartS  StartN\n");
-  for (int i = 0; i < p_table_size; i++) {
-    print_pcb();
-  }
-
-}
-
-
+#define RUN 1000000000ull
 
 int main(int argc, char const *argv[])
 {
   struct PCB processTable[p_table_size];
 
-  /* code */
+  // getopt
+  // parameters check 
+
+  // create shared memory
+  int shmid = shmget(SHMKEY, sizeof(SysClock), 0777 | IPC_CREAT);
+  if (-1 == shmid) {
+    fprintf(stderr, "shmget failure");
+    return EXIT_FAILURE;
+  }  
+  SysClock * mainClock = (SysClock *) (shmat(shmid, 0, 0));
+  mainClock->sec = 0;
+  mainClock->nano = 0;
+
+  pid_t pid = fork();
+  if (0 != pid) {
+    printf("run: %lld\n", RUN);
+    printf("pid: %d\tppid: %d\n", getpid(), getppid());
+    unsigned long long i = 0;
+    while (1) {
+      i += 1;
+      mainClock->nano = (mainClock->nano + 1) % 250000000;
+      if (0 == mainClock->nano) {
+        mainClock->sec += 1;
+      }
+      //if (0 == mainClock->nano % 2500000) {
+       //printf("iter: %lld \nSysClock: %d:%ld\n", i, mainClock->sec, mainClock->nano);
+      //}
+      if (RUN == i) {
+        break;
+      }
+    }  
+  } else {
+    while (1) {
+      if (0 == (mainClock->nano % 50000000)) {
+        printf("SysClock: %d:%ld\n", mainClock->sec, mainClock->nano);
+      }
+      if (mainClock->sec == 4) {
+        break;
+      }
+    }
+  }
+  
+  while(wait(NULL)>0){;};
+  
+  printf("SysClock: %d:%ld\n", mainClock->sec, mainClock->nano);
+
+  shmdt(mainClock);
+  shmctl(shmid, IPC_RMID, NULL);
+  
   return 0;
 }

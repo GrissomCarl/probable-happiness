@@ -36,13 +36,13 @@ worker pid:xx PPID:xx SYSClocks:xx SYSClockNano:xx TermTimeS:xx TermTimeNano:xx
 
 void print_status() {
   
-  unsigned int SCS = 0, TS = 0, RT = 0;
+  unsigned int SCS = 0, TS = 0, RT = 0, ET = 0;
   unsigned long int SCN = 0, TN = 0;
 
   printf("WORKER PID: %d PPID: %d ", getpid(), getppid()); 
   printf("SysClockS: %d SysClockNano: %ld ", SCS, SCN); 
   printf("TermTimeS: %d TermTimeNano: %ld\n", TS, TN);
-  printf("--%d seconds have passed since starting\n")
+  printf("--%d seconds have passed since starting\n", ET);
 
 }
 

@@ -33,6 +33,8 @@ worker pid:xx PPID:xx SYSClocks:xx SYSClockNano:xx TermTimeS:xx TermTimeNano:xx
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include "support.h"
+
 
 // TODO parse command line args
 // TODO connect shmem
@@ -40,27 +42,90 @@ worker pid:xx PPID:xx SYSClocks:xx SYSClockNano:xx TermTimeS:xx TermTimeNano:xx
 
 // TODO disconnect shmem
 
-void print_status() {
+void print_status(SysClock time, SysClock term) {
   
-  unsigned int SCS = 0, TS = 0, RT = 0, ET = 0;
-  unsigned long int SCN = 0, TN = 0;
-
   printf("WORKER PID: %d PPID: %d ", getpid(), getppid()); 
-  printf("SysClockS: %d SysClockNano: %ld ", SCS, SCN); 
-  printf("TermTimeS: %d TermTimeNano: %ld\n", TS, TN);
-  printf("--%d seconds have passed since starting\n", ET);
+  printf("SysClockS: %u SysClockNano: %llu ", time.sec, time.nano); 
+  printf("TermTimeS: %u TermTimeNano: %llu\n", term.sec, term.nano);
 
 }
 
-void read_shared_mem() {
+void copy_clock(SysClock * sysClock, SysClock * time) {
+  time->nano = sysClock->nano;
+  time->sec = sysClock->sec;
+}
 
+void set_stop_time(SysClock start, SysClock run, SysClock *stop) {
+  stop->nano = start.nano + run.nano;
+  stop->sec = start.sec + run.sec;
+}
+
+int check_command_args(int argc, char const *argv[], SysClock *clock) {
+  
+  if (3 != argc) {
+    // error invalid number of arguments
+    fprintf(stderr, "%s %s ","invalid number of args:", argv[0]);
+    fprintf(stderr, "%s", "... exiting\n");
+    return EXIT_FAILURE;
+  }
+
+  if (!(sscanf(argv[1], "%u", &clock->sec))) {
+    fprintf(stderr, "%s", "failed to stop seconds\n");
+    return EXIT_FAILURE;
+  }
+  
+  if (!(sscanf(argv[2], "%lld", &clock->nano))) {
+    fprintf(stderr, "%s", "failed to stop nanoseconds\n");
+    return EXIT_FAILURE;
+  }
+
+  return EXIT_SUCCESS;
+  
 }
 
 int main(int argc, char const *argv[]) {
 
+  SysClock runTime; 
+  SysClock startTime;
+  SysClock stopTime;
 
+  if (EXIT_FAILURE == check_command_args(argc, argv, &runTime)) {
+    return EXIT_FAILURE;
+  }
 
-  /* code */
+  // attach shm
+  int shmid = shmget(SHMKEY, sizeof(SysClock), 0777);
+  if (-1 == shmid) {
+    fprintf(stderr, "shmget failure\n");
+    return EXIT_FAILURE;
+  }  
+  SysClock * sysClock = (SysClock *) (shmat(shmid, 0, 0));
+  copy_clock(sysClock, &startTime);  
+  set_stop_time(startTime, runTime, &stopTime);
+  
+  unsigned prev_sec = startTime.sec;
+  print_status(startTime, stopTime);
+  printf("--Just Starting\n"); 
+  // loop checking clock in shm
+  while(1){ 
+    SysClock currentTime;
+    copy_clock(sysClock, &currentTime);
+    // if sec change print status
+    if (prev_sec != currentTime.sec) {
+      prev_sec = currentTime.sec;
+      print_status(currentTime, stopTime);
+      int time_passed = currentTime.sec - startTime.sec;
+      printf("--%u seconds have passed since starting\n", time_passed);
+    } 
+    if (currentTime.sec >= startTime.sec && currentTime.nano >= stopTime.nano) {
+      print_status(currentTime, stopTime);
+      printf("--terminating\n");
+      break;
+    }
+  }
+
+  shmdt(sysClock);
+  
   return 0;
 
 }

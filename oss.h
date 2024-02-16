@@ -10,7 +10,10 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-#define SHMKEY 12345
+#include "support.h"
+
+
+#define RUN 1llu
 
 const int p_table_size = 20;
 
@@ -21,10 +24,6 @@ struct PCB {
   int startNano;    // time when forked
 }; 
 
-typedef struct  {
-  unsigned int sec;
-  unsigned long int nano;
-} SysClock ;
 
 void print_pcb() {
 

@@ -27,8 +27,8 @@
 */
 
 #include "oss.h"
+#include "support.h"
 
-#define RUN 1000000000ull
 
 // TODO signal handler for SIGINT
 //   needs to kill all children and 

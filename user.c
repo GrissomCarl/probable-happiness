@@ -35,13 +35,6 @@ worker pid:xx PPID:xx SYSClocks:xx SYSClockNano:xx TermTimeS:xx TermTimeNano:xx
 
 #include "support.h"
 
-
-// TODO parse command line args
-// TODO connect shmem
-// TODO access shmem
-
-// TODO disconnect shmem
-
 void print_status(SysClock time, SysClock term) {
   
   printf("WORKER PID: %d PPID: %d ", getpid(), getppid()); 
@@ -93,13 +86,16 @@ int main(int argc, char const *argv[]) {
     return EXIT_FAILURE;
   }
 
-  // attach shm
-  int shmid = shmget(SHMKEY, sizeof(SysClock), 0777);
-  if (-1 == shmid) {
-    fprintf(stderr, "shmget failure\n");
+  // connect to shm
+  int shmid = attach_shm(SHMKEY, sizeof(SysClock));
+  if (EXIT_FAILURE == shmid) {
     return EXIT_FAILURE;
-  }  
+  } 
+  
+  // attach shm
   SysClock * sysClock = (SysClock *) (shmat(shmid, 0, 0));
+  
+  // set start time and stop times
   copy_clock(sysClock, &startTime);  
   set_stop_time(startTime, runTime, &stopTime);
   

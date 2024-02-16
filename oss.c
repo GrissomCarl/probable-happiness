@@ -30,6 +30,22 @@
 
 #define RUN 1000000000ull
 
+// TODO signal handler for SIGINT
+//   needs to kill all children and 
+//   handle shmem 
+
+// TODO signal handler for timing
+//   needs to kill all children and 
+//   handle shmem 
+
+// TODO getopt
+
+// TODO usage
+
+// TODO print_status
+
+
+
 int main(int argc, char const *argv[])
 {
   struct PCB processTable[p_table_size];

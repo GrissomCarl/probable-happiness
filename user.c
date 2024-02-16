@@ -34,6 +34,12 @@ worker pid:xx PPID:xx SYSClocks:xx SYSClockNano:xx TermTimeS:xx TermTimeNano:xx
 #include <unistd.h>
 
 
+// TODO parse command line args
+// TODO connect shmem
+// TODO access shmem
+
+// TODO disconnect shmem
+
 void print_status() {
   
   unsigned int SCS = 0, TS = 0, RT = 0, ET = 0;

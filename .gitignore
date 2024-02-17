@@ -10,5 +10,6 @@ resource
 # executables
 user
 oss
+*.out
 
 

@@ -92,42 +92,39 @@ int main(int argc, char const *argv[])
     fprintf(stderr, "shmget failure");
     return EXIT_FAILURE;
   }  
+
+  // attach shm 
   SysClock * mainClock = (SysClock *) (shmat(shmid, 0, 0));
+  
+  // initialize clock
   mainClock->sec = 0;
   mainClock->nano = 0;
 
   pid_t pid = fork();
+
   if (0 != pid) {
-    printf("run: %lld\n", RUN);
-    printf("pid: %d\tppid: %d\n", getpid(), getppid());
-    unsigned long long i = 0;
+    // parent run clock function
+   
     while (1) {
-      i += 1;
-      mainClock->nano = (mainClock->nano + 1) % 250000000;
+      
+      // FIXME replace with increment_clock 
+      mainClock->nano = ((mainClock->nano++) % 250000000);
       if (0 == mainClock->nano) {
         mainClock->sec += 1;
       }
+      // print status every 500000000 nano seconds
       //if (0 == mainClock->nano % 2500000) {
-       //printf("iter: %lld \nSysClock: %d:%ld\n", i, mainClock->sec, mainClock->nano);
-      //}
-      if (RUN == i) {
-        break;
-      }
+      //printf("iter: %lld \nSysClock: %d:%ld\n", i, mainClock->sec, mainClock->nano);
+      
     }  
   } else {
-    while (1) {
-      if (0 == (mainClock->nano % 50000000)) {
-        printf("SysClock: %u:%llu\n", mainClock->sec, mainClock->nano);
-      }
-      if (mainClock->sec == 4) {
-        break;
-      }
-    }
+      // child call user 
   }
+  
   
   while(wait(NULL)>0){;};
   
-  printf("SysClock: %d:%ld\n", mainClock->sec, mainClock->nano);
+  printf("SysClock: %u:%llu\n", mainClock->sec, mainClock->nano);
 
   shmdt(mainClock);
   shmctl(shmid, IPC_RMID, NULL);

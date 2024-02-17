@@ -24,5 +24,18 @@ typedef struct  {
   unsigned long long nano;
 } SysClock ;
 
+int attach_shm(int KEY, int size) {
+  int shmid = shmget(KEY, sizeof(SysClock), 0777);
+  if (-1 == shmid) {
+    fprintf(stderr, "shmget failure\n");
+    return EXIT_FAILURE;
+  } 
+  return shmid;
+}
+
+int create_shm(int KEY, int size) {
+  
+}
+
 
 #endif

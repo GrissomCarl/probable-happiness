@@ -37,6 +37,29 @@
 // TODO signal handler for timing
 //   needs to kill all children and 
 //   handle shmem 
+static void myhandler(int s) {
+		char aster = '*';
+		int errsave;
+		errsave = errno;
+		write(STDERR_FILENO, &aster, 1);
+		errno = errsave;
+}
+static int setupinterrupt(void) { /* set up myhandler for SIGPROF */
+		struct sigaction act;
+		act.sa_handler = myhandler;
+		act.sa_flags = 0;
+		return (sigemptyset(&act.sa_mask) || sigaction(SIGPROF, &act, NULL));
+}
+static int setupitimer(void) { /* set ITIMER_PROF for 2-second intervals */
+		struct itimerval value;
+		value.it_interval.tv_sec = 60;
+		value.it_interval.tv_usec = 0;
+		value.it_value = value.it_interval;
+		return (setitimer(ITIMER_PROF, &value, NULL));
+}
+
+
+
 
 // TODO getopt
 
@@ -48,10 +71,20 @@
 
 int main(int argc, char const *argv[])
 {
-  struct PCB processTable[p_table_size];
+  if (setupinterrupt() == -1) {
+		perror("Failed to set up handler for SIGPROF");
+		return 1;
+	}
+	if (setupitimer() == -1) {
+		perror("Failed to set up the ITIMER_PROF interval timer");
+		return 1;
+	}
 
   // getopt
   // parameters check 
+
+
+  struct PCB processTable[p_table_size];
 
   // create shared memory
   int shmid = shmget(SHMKEY, sizeof(SysClock), 0777 | IPC_CREAT);
@@ -84,7 +117,7 @@ int main(int argc, char const *argv[])
   } else {
     while (1) {
       if (0 == (mainClock->nano % 50000000)) {
-        printf("SysClock: %d:%ld\n", mainClock->sec, mainClock->nano);
+        printf("SysClock: %u:%llu\n", mainClock->sec, mainClock->nano);
       }
       if (mainClock->sec == 4) {
         break;

@@ -49,8 +49,13 @@
 int main(int argc, char const *argv[])
 {
   struct PCB processTable[p_table_size];
-
+  Run_Options parameters;
   // getopt
+  if (EXIT_FAILURE == getoptions(argc, argv, cmd_options, &parameters)){
+    return EXIT_FAILURE;
+  }
+
+
   // parameters check 
 
   // create shared memory
@@ -74,7 +79,7 @@ int main(int argc, char const *argv[])
    
     while (1) {
       
-      // FIXME replace with increment_clock 
+      // FIXME replace with increment_clock maybe???
       mainClock->nano = ((mainClock->nano++) % 250000000);
       if (0 == mainClock->nano) {
         mainClock->sec += 1;
@@ -97,4 +102,134 @@ int main(int argc, char const *argv[])
   shmctl(shmid, IPC_RMID, NULL);
   
   return 0;
+}
+
+void print_usage(const char * name) {
+  fprintf(stderr, "usage: %s [-h] [-n proc] [-s simul] \
+                  [-t timeLimitForChildren] \
+                  [-i intervalInMsToLaunchChildren\n",  name);
+  fprintf(stderr, "\th -- help: prints help and usage information\n");
+  fprintf(stderr, "\tn -- proc: the total number of processes to spawn valid \
+                  values are 1 - 40.\n");
+  fprintf(stderr, "\ts -- simul: the number of processes to run \
+                  simultaniously valid values 1 - 10.\n");
+  fprintf(stderr, "\tt -- timeLimitForChildren: t + random nanoseconds \
+                  is the maximum time a child process will run. Valid values are 1 - 59.\n");
+  fprintf(stderr, "-i -- intervalInMsToLaunchChildren: the minimum amount of time in milliseconds between child proccesses being launched. Valid values are 0 - 1000\n\n");
+fprintf(stderr, "%s has a runtime limit of 60 real world seconds. Clock \
+                  time reported by %s is an estimated as the clock is \
+                  estimated and not accurate with a real world clock.\
+                  \n\n", name);
+}
+
+int assign_parameter(char* s, int *set){
+  return sscanf(s, "%d", set); 
+}
+
+int getoptions(int argc, char * argv, char * cmd_options, Run_Options * param) {
+  int variable_set = 0;
+  while (-1 != (opt = getopt(argc, argv, cmd_options)))
+  {
+    switch (opt)
+    {
+    case 'h':
+      // print usage
+      print_usage(argv[0]);
+      return EXIT_FAILURE;
+      break;
+    case 'n':
+      // create and check for limit of number of processes
+      // assign value to proc
+      variable_set = assign_parameter(optarg, &param->proc);
+      // error check
+      if ((0 == variable_set) || (0 > param->proc) || (40 > param->proc)) {
+        fprintf(stderr, "-n proc - invalid parameter: %s\n", optarg);
+        print_usage(argv[0]);
+        return EXIT_FAILURE;
+      }
+      variable_set = 0;
+      break;
+
+    case 's':
+      // assign value to simul  
+      variable_set = assign_parameter(optarg, &param->simul);
+      // error check
+      if ((0 == variable_set) || (0 > param->simul) || (10 > param->simul)) {
+        fprintf(stderr, "-s simul - invalid parameter: %s\n", optarg);
+        print_usage(argv[0]);
+        return EXIT_FAILURE;
+      }
+      variable_set = 0;
+      
+      break;
+
+    case 't':
+      // assign value to iter
+      variable_set = assign_parameter(optarg, &param->limit);
+      
+      // error check
+      if ((0 == variable_set) || (0 > param->limit) || (59 > param->limit)) {
+        fprintf(stderr, "-t timeLimitForChildren - invalid parameter: %s\n", optarg);
+        print_usage(argv[0]);
+        return EXIT_FAILURE;
+      }
+      variable_set = 0;
+      break;
+    case 'i':
+      // assign value to limit
+      variable_set = assign_parameter(optarg, &param->launchInt);
+      // error check
+      if ((0 == variable_set) || \
+          (0 > param->launchInt) || \
+          (1000 > param->simul)) {
+        fprintf(stderr, "-i intervalInMsToLaunchChildren - \
+                        invalid parameter: %s\n", optarg);
+        print_usage(argv[0]);
+        return EXIT_FAILURE;
+      }
+      variable_set = 0;
+      break;
+    case '?':
+      // invalid option entered
+      printf("Invalid option supplied: %c\n", optopt);
+    default:
+      print_usage(argv[0]);
+      return EXIT_FAILURE;  
+    }
+  }
+  return EXIT_SUCCESS;
+}
+
+void increment_clock(SysClock * clock) {
+  // clock code from initial need to think about how this should work 
+  printf("run: %lld\n", RUN);
+  printf("pid: %d\tppid: %d\n", getpid(), getppid());
+  unsigned long long i = 0;
+  while (1) {
+    i += 1;
+    clock->nano = (clock->nano + 1) % 250000000;
+    if (0 == clock->nano) {
+      clock->sec += 1;
+    }
+    //if (0 == clock->nano % 2500000) {
+     //printf("iter: %lld \nSysClock: %d:%ld\n", i, clock->sec, clock->nano);
+    //}
+    if (RUN == i) {
+      break;
+    }
+  }
+}
+
+void print_pcb(){
+
+}
+
+void print_status() {
+  printf("%s PID: %d SysClockS: %d SysClockNano: %ld\n", "test", getpid(), 0, 0l);
+  printf("Process Table:\n");
+  printf("Entry Occupied PID  StartS  StartN\n");
+  for (int i = 0; i < p_table_size; i++) {
+    print_pcb();
+  }
+
 }

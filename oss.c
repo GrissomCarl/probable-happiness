@@ -29,7 +29,8 @@
 #include "oss.h"
 #include "support.h"
 
-
+volatile int RUN = 1;
+const int RunT = 20;
 // TODO signal handler for SIGINT
 //   needs to kill all children and 
 //   handle shmem 
@@ -37,6 +38,28 @@
 // TODO signal handler for timing
 //   needs to kill all children and 
 //   handle shmem 
+static void myhandler(int s) {
+		int errsave;
+		errsave = errno;
+		RUN = 0;
+		errno = errsave;
+}
+static int setupinterrupt(void) { /* set up myhandler for SIGPROF */
+		struct sigaction act;
+		act.sa_handler = myhandler;
+		act.sa_flags = 0;
+		return (sigemptyset(&act.sa_mask) || sigaction(SIGPROF, &act, NULL));
+}
+static int setupitimer(void) { /* set ITIMER_PROF for 2-second intervals */
+		struct itimerval value;
+		value.it_interval.tv_sec = RunT;
+		value.it_interval.tv_usec = 0;
+		value.it_value = value.it_interval;
+		return (setitimer(ITIMER_PROF, &value, NULL));
+}
+
+
+
 
 // TODO getopt
 
@@ -54,8 +77,7 @@ int main(int argc, char const *argv[])
   if (EXIT_FAILURE == getoptions(argc, argv, cmd_options, &parameters)){
     return EXIT_FAILURE;
   }
-
-
+  
   // parameters check 
 
   // create shared memory
@@ -77,26 +99,27 @@ int main(int argc, char const *argv[])
   if (0 != pid) {
     // parent run clock function
    
-    while (1) {
-      
-      // FIXME replace with increment_clock maybe???
-      mainClock->nano = ((mainClock->nano++) % 250000000);
+    while (RUN) {
+       
+      // FIXME replace with increment_clock 
+      mainClock->nano = ((mainClock->nano += 1) % SECOND_AP);
       if (0 == mainClock->nano) {
         mainClock->sec += 1;
       }
-      // print status every 500000000 nano seconds
-      //if (0 == mainClock->nano % 2500000) {
-      //printf("iter: %lld \nSysClock: %d:%ld\n", i, mainClock->sec, mainClock->nano);
+      if (((3 * mainClock->nano) == HALF_SEC_AP) || 0 == mainClock->nano) {
+        printf("clock   s:%u n:%llu\n", mainClock->sec, mainClock->nano);
+      }
+
       
     }  
-  } else {
-      // child call user 
+  } else { 
+      char *args[3] = {"./user", "5", "100000"};
+      execlp(args[0], args[0], args[1], args[2], NULL);
   }
-  
   
   while(wait(NULL)>0){;};
   
-  printf("SysClock: %u:%llu\n", mainClock->sec, mainClock->nano);
+  printf("SysClock: %u:%f\n", mainClock->sec, ((float)(3 * mainClock->nano) /(float)BILLION) );
 
   shmdt(mainClock);
   shmctl(shmid, IPC_RMID, NULL);

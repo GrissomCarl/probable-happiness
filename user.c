@@ -43,7 +43,7 @@ void print_status(SysClock time, SysClock term) {
 
 }
 
-void copy_clock(SysClock * sysClock, SysClock * time) {
+void copy_clock(volatile SysClock * sysClock, SysClock * time) {
   time->nano = sysClock->nano;
   time->sec = sysClock->sec;
 }
@@ -51,7 +51,7 @@ void copy_clock(SysClock * sysClock, SysClock * time) {
 void set_stop_time(SysClock start, SysClock run, SysClock *stop) {
   stop->nano = start.nano + run.nano;
   stop->sec = start.sec + run.sec;
-}
+} 
 
 int check_command_args(int argc, char const *argv[], SysClock *clock) {
   
@@ -102,9 +102,9 @@ int main(int argc, char const *argv[]) {
   unsigned prev_sec = startTime.sec;
   print_status(startTime, stopTime);
   printf("--Just Starting\n"); 
+  SysClock currentTime;
   // loop checking clock in shm
   while(1){ 
-    SysClock currentTime;
     copy_clock(sysClock, &currentTime);
     // if sec change print status
     if (prev_sec != currentTime.sec) {
@@ -112,12 +112,16 @@ int main(int argc, char const *argv[]) {
       print_status(currentTime, stopTime);
       int time_passed = currentTime.sec - startTime.sec;
       printf("--%u seconds have passed since starting\n", time_passed);
-    } 
-    if (currentTime.sec >= startTime.sec && currentTime.nano >= stopTime.nano) {
-      print_status(currentTime, stopTime);
-      printf("--terminating\n");
-      break;
     }
+
+    if (currentTime.sec == stopTime.sec) {
+      if (currentTime.nano >= stopTime.nano) {
+        print_status(currentTime, stopTime);
+        printf("--terminating\n");
+        break;
+      }
+    }
+
   }
 
   shmdt(sysClock);

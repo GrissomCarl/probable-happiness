@@ -17,11 +17,11 @@
 #define SHMKEY 12345
 
 
-//#define HALF_SEC_AP  50000000ull
-//#define SECOND_AP   100000000ull
+#define HALF_SEC_AP 500000000ull
+#define SECOND_AP  1000000000ull
 #define BILLION    1000000000ull
-#define SECOND_AP   300000000ul
-#define HALF_SEC_AP 500000001ul
+// #define SECOND_AP   300000000ul
+// #define HALF_SEC_AP 500000001ul
 
 typedef struct  {
   unsigned int sec;

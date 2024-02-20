@@ -135,7 +135,7 @@ int assign_parameter(char* s, int *set){
   return sscanf(s, "%d", set); 
 }
 
-int getoptions(int argc,char * argv[], char * cmd_options, Run_Options * params) {
+int getoptions(int argc,char * argv, char * cmd_options, Run_Options * params) {
   if (2 > argc) {
     print_usage(argv[0]);
     return EXIT_FAILURE;

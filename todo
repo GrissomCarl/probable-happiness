@@ -1,5 +1,3 @@
--[ ] create make debug and separate debug flags from make all
--[ ] create_shm 
--[ ] set_new_clock 
--[ ] increment_clock
--[ ] handler function
+-[ ] SIGINT handler
+-[ ] random values for processes
+

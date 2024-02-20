@@ -39,8 +39,7 @@ void increment_clock(SysClock * clock);
 void print_usage(const char *name);
 int assign_parameter(char* s, int *set);
 
-int getoptions(int argc,char * argv[], char * cmd_options, Run_Options * params);
-
+int getoptions(int argc,char * argv, char * cmd_options, Run_Options * params);
 
 #endif
 

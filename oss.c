@@ -57,9 +57,9 @@ static int setupitimer(void) { /* set ITIMER_PROF for 2-second intervals */
 		return (setitimer(ITIMER_PROF, &value, NULL));
 }
 
-int main(int argc, char *argv[])
+int main(int argc, char *const argv[])
 {
-  // set up interupt signals 
+  // set up interrupt signals 
   if (-1 == setupinterrupt()) {
     perror("Failed to setup handler for SIGPROF");
     return EXIT_FAILURE;
@@ -103,12 +103,13 @@ int main(int argc, char *argv[])
         printf("clock   s:%u n:%llu\n", mainClock->sec, mainClock->nano);
       }
 
-      
     }  
   } else { 
+
       char *args[3] = {"./user", "5", "100000"};
       execlp(args[0], args[0], args[1], args[2], NULL);
   }
+  
   
   while(wait(NULL)>0){;};
   
@@ -120,13 +121,13 @@ int main(int argc, char *argv[])
   return 0;
 }
 
-void print_usage(const char *name) {
+void print_usage(const char* name) {
   fprintf(stderr, "usage: %s [-h] [-n proc] [-s simul] [-t timeLimitForChildren] [-i intervalInMsToLaunchChildren]\n",  name);
   fprintf(stderr, "\th -- help: prints help and usage information\n");
   fprintf(stderr, "\tn -- proc: the total number of processes to spawn valid values are 1 - 40.\n");
-  fprintf(stderr, "\ts -- simul: the number of processes to run simultaniously valid values 1 - 10.\n");
+  fprintf(stderr, "\ts -- simul: the number of processes to run simultaneously valid values 1 - 10.\n");
   fprintf(stderr, "\tt -- timeLimitForChildren: t + random nanoseconds is the maximum time a child process will run. Valid values are 1 - 59.\n");
-  fprintf(stderr, "\ti -- intervalInMsToLaunchChildren: the minimum amount of time in milliseconds between child proccesses being launched. Valid values are 0 - 1000\n\n");
+  fprintf(stderr, "\ti -- intervalInMsToLaunchChildren: the minimum amount of time in milliseconds between child processes being launched. Valid values are 0 - 1000\n\n");
 
   fprintf(stderr, "%s has a runtime limit of 60 real world seconds. Clock time reported by %s is an estimated as the clock is estimated and not accurate with a real world clock.\n\n", name, name);
 }
@@ -135,7 +136,7 @@ int assign_parameter(char* s, int *set){
   return sscanf(s, "%d", set); 
 }
 
-int getoptions(int argc,char * argv, char * cmd_options, Run_Options * params) {
+int getoptions(int argc, char *const argv[], char * cmd_options, Run_Options * params) {
   if (2 > argc) {
     print_usage(argv[0]);
     return EXIT_FAILURE;

@@ -36,10 +36,10 @@ typedef struct {
 void print_pcb();
 void print_status();
 void increment_clock(SysClock * clock);
-void print_usage(const char *name);
+void print_usage(const char* name);
 int assign_parameter(char* s, int *set);
 
-int getoptions(int argc,char * argv, char * cmd_options, Run_Options * params);
+int getoptions(int argc,char *const argv[], char * cmd_options, Run_Options * params);
 
 #endif
 

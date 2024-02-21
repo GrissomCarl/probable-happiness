@@ -29,8 +29,6 @@
 #include "oss.h"
 #include "support.h"
 
-int RUN = 1; // loop control flag
-const int RunT = 20; // timer interval
 
 // SIG handler
 static void myhandler(int s) {
@@ -59,16 +57,21 @@ static int setupitimer(void) { /* set ITIMER_PROF for 2-second intervals */
 
 int main(int argc, char *const argv[])
 {
+  // set random seed to clock time
+  srand((unsigned)time(NULL));
+
   // set up interrupt signals 
   if (-1 == setupinterrupt()) {
     perror("Failed to setup handler for SIGPROF");
     return EXIT_FAILURE;
   }
+  
   // setup interval timer
   if (-1 == setupitimer()) {
     perror("Failed to setup the ITIMER_PROF interval timer.");
     return EXIT_FAILURE;
   }
+  
   // get command options
   Run_Options parameters; 
   if (EXIT_FAILURE == getoptions(argc, argv, cmd_options, &parameters)){
@@ -88,33 +91,102 @@ int main(int argc, char *const argv[])
   // initialize clock
   mainClock->sec = 0;
   mainClock->nano = 0;
-
-  pid_t pid = fork();
-
-  if (0 != pid) {
-    // parent run clock function 
-    while (RUN) {
-      // FIXME replace with increment_clock 
-      mainClock->nano = ((mainClock->nano += 1) % SECOND_AP);
-      if (0 == mainClock->nano) {
-        mainClock->sec += 1;
-      }
-      if (((3 * mainClock->nano) == HALF_SEC_AP) || 0 == mainClock->nano) {
-        printf("clock   s:%u n:%llu\n", mainClock->sec, mainClock->nano);
-      }
-
-    }  
-  } else { 
-
-      char *args[3] = {"./user", "5", "100000"};
-      execlp(args[0], args[0], args[1], args[2], NULL);
+  
+  // create process table and mark all entries unoccupied
+  int processIndex = 0;
+  PCB processTable[p_table_size];
+  // I think that this can be zeroed out with memset 
+  for (int i = 0; i < p_table_size; i++){
+    processTable[i].occupied = 0;
+    processTable[i].pid = 0;
+    processTable[i].startSeconds = 0;
+    processTable[i].startNano = 0;
   }
   
-  
-  while(wait(NULL)>0){;};
-  
-  printf("SysClock: %u:%f\n", mainClock->sec, ((float)(3 * mainClock->nano) /(float)BILLION) );
+  // control flags
+  unsigned childrenToLaunch = parameters.proc;
+  long unsigned nextLaunch = 0;
+  int currentSimul = 0;
 
+  // exec arg array and parameter buffers  
+  char *args[3];
+  char seconds[50] = "0"; 
+  char nano[50] = "0";
+
+  // print initial status and proccess table
+  print_status(mainClock, argv[0]);
+  print_pcb(processTable, p_table_size);
+  
+  // main loop
+  while (RUN)  {
+    // increment clock nanoseconds
+    mainClock->nano = ((mainClock->nano += 1) % SECOND_AP);
+    // check if nanoseconds "rolled over" 
+    if (0 == mainClock->nano) {
+      // increment seconds
+      mainClock->sec += 1;
+    }
+    // print status every half second 
+    if (0 == (mainClock->nano % HALF_SEC_AP)) {      
+      print_status(mainClock, argv[0]);
+      print_pcb(processTable, p_table_size);
+    }
+    // check if child ended
+    pid_t endPID = waitpid(-1, NULL, WNOHANG);
+    // 
+    if (0 < endPID) {
+      printf("%d ended\n", endPID); 
+      int PTableIndex = findProcessIndex(endPID, processTable, p_table_size);
+      if (-1 == PTableIndex) {
+        printf("cant find pid: %d in table exiting \n", endPID);
+        break;
+      } else {
+        processTable[PTableIndex].occupied = 0;
+      }   
+    }
+    // check if all children ended
+    if (-1 == endPID && 0 == childrenToLaunch) {
+      // all children completed exit loop
+      break;
+    }
+
+    // fork new process if possible
+    if (nextLaunch <= mainClock->nano){
+      if(childrenToLaunch && (currentSimul < parameters.simul)) {
+        sprintf(seconds, "%u", (int)getRandom(1, parameters.limit));
+        sprintf(nano, "%lu", getRandom(0,BILLION));
+        args[0] = "./user";
+        args[1] = seconds;
+        args[2] = nano;
+        pid_t pid = fork();
+        if (0 == pid) {
+          execlp(args[0], args[0], args[1], args[2], NULL);
+        } else {
+          childrenToLaunch -= 1;
+          currentSimul += 1;
+          nextLaunch = mainClock->nano + (parameters.launchInt * 1e6);
+          processTable[processIndex].occupied = 1;
+          processTable[processIndex].pid = pid;
+          processTable[processIndex].startSeconds = mainClock->sec;
+          processTable[processIndex].startNano = mainClock->nano;
+          // check process table for next unoccupied
+          processIndex = getEmptyProcess(processTable, p_table_size);
+          if (-1 == processIndex) {
+            fprintf(stderr, "%s\n", "process table is full exiting...");
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  print_status(mainClock, argv[0]);
+  print_pcb(processTable, p_table_size);
+  if (RUN) {
+    printf("\n %s \n", "...all processes completed...");
+  } else {
+    printf("\n %s \n", "signal ended loop...Kill all children.");
+  }
   shmdt(mainClock);
   shmctl(shmid, IPC_RMID, NULL);
   
@@ -216,36 +288,47 @@ int getoptions(int argc, char *const argv[], char * cmd_options, Run_Options * p
   return EXIT_FAILURE;
 }
 
-void increment_clock(SysClock * clock) {
-  // clock code from initial need to think about how this should work 
-  printf("run: %d\n", RUN);
-  printf("pid: %d\tppid: %d\n", getpid(), getppid());
-  unsigned long long i = 0;
-  while (1) {
-    i += 1;
-    clock->nano = (clock->nano + 1) % 250000000;
-    if (0 == clock->nano) {
-      clock->sec += 1;
-    }
-    //if (0 == clock->nano % 2500000) {
-     //printf("iter: %lld \nSysClock: %d:%ld\n", i, clock->sec, clock->nano);
-    //}
-    if (RUN == i) {
+void print_pcb(PCB *table, int tableSize){
+  printf("Process Table:\n");
+  printf("Entry Occupied PID  StartS  StartN\n");
+  for (int i = 0; i < tableSize; i++) {
+    printf("%d \t", i); 
+    printf("%d \t", table[i].occupied);
+    printf("%d \t", table[i].pid);
+    printf("%u \t", table[i].startSeconds);
+    printf("%d \n", table[i].startNano);
+  }
+}
+
+void print_status(SysClock * clock, char *name) {
+  printf("%s PID: %d SysClockS: %u SysClockNano: %llu\n", name, getpid(), clock->sec, clock->nano);
+}
+ 
+long unsigned getRandom(int min, long unsigned max) {
+  // returns a random number between min and max 
+  long unsigned randValue = rand();
+  return ((randValue % max) + min);
+}
+
+int getEmptyProcess(PCB *processTable, int tableSize) {
+  int open = -1; 
+  for (int i = 0; i < tableSize; i++) {
+    if (processTable[i].occupied == 0) {
+      open = i;
       break;
     }
   }
+  return open;
 }
 
-void print_pcb(){
-
+int findProcessIndex(int pid, PCB *processTable, int tableSize) {
+  int found = -1;
+  for (int i = 0; i < tableSize; i++) {
+    if (pid == processTable[i].pid) {
+      found = i;
+      break;
+    }
+  } 
+  return found;
 }
 
-void print_status() {
-  printf("%s PID: %d SysClockS: %d SysClockNano: %ld\n", "test", getpid(), 0, 0l);
-  printf("Process Table:\n");
-  printf("Entry Occupied PID  StartS  StartN\n");
-  for (int i = 0; i < p_table_size; i++) {
-    print_pcb();
-  }
-
-}

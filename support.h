@@ -21,6 +21,7 @@
 #define SECOND_AP  1000000000ull
 #define BILLION    1000000000ull
 #define INC_CLOCK  100u
+#define MILLION 1000000u
 
 // #define SECOND_AP   300000000ul
 // #define HALF_SEC_AP 500000001ul

@@ -26,14 +26,86 @@ worker pid:xx PPID:xx SYSClocks:xx SYSClockNano:xx TermTimeS:xx TermTimeNano:xx
 
 */
 
+#include "user.h"
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <sys/wait.h>
-#include <unistd.h>
+volatile int RUN = 1;
 
-#include "support.h"
+// SIG handler
+static void myhandler(int s) {
+    // handler will end loop
+		int errsave;
+		errsave = errno;
+		RUN = 0;
+		errno = errsave;
+}
+
+static int setupinterrupt(void) { /* set up myhandler for SIGPROF */
+		struct sigaction act;
+		act.sa_handler = myhandler;
+		act.sa_flags = 0;
+		return (sigemptyset(&act.sa_mask) || sigaction(SIGTERM, &act, NULL));
+}
+
+int main(int argc, char const *argv[]) {
+
+  SysClock runTime; 
+  SysClock startTime;
+  SysClock stopTime;
+
+  // set up interrupt signals 
+  if (-1 == setupinterrupt()) {
+    perror("Failed to setup handler for SIGPROF");
+    return EXIT_FAILURE;
+  }
+
+  if (EXIT_FAILURE == check_command_args(argc, argv, &runTime)) {
+    return EXIT_FAILURE;
+  }
+
+  // connect to shm
+  int shmid = attach_shm(SHMKEY, sizeof(SysClock));
+  if (EXIT_FAILURE == shmid) {
+    return EXIT_FAILURE;
+  } 
+  
+  // attach shm
+  SysClock * sysClock = (SysClock *) (shmat(shmid, 0, 0));
+  
+  // set start time and stop times
+  copy_clock(sysClock, &startTime);  
+  set_stop_time(startTime, runTime, &stopTime);
+  
+  unsigned prev_sec = startTime.sec;
+  print_status(startTime, stopTime);
+  printf("--Just Starting\n"); 
+  SysClock currentTime;
+  // loop checking clock in shm
+  while(RUN){ 
+    copy_clock(sysClock, &currentTime);
+    // if sec change print status
+    if (prev_sec != currentTime.sec) {
+      prev_sec = currentTime.sec;
+      print_status(currentTime, stopTime);
+      int time_passed = currentTime.sec - startTime.sec;
+      printf("--%u seconds have passed since starting\n", time_passed);
+    }
+
+    if (((currentTime.sec == stopTime.sec) && \
+        (currentTime.nano >= stopTime.nano)) || \
+        (currentTime.sec >= stopTime.sec)){
+      
+      break;
+    }
+
+  }
+  print_status(currentTime, stopTime);
+  printf("--terminating\n");
+  
+  shmdt(sysClock);
+  
+  return 0;
+
+}
 
 void print_status(SysClock time, SysClock term) {
   
@@ -74,58 +146,4 @@ int check_command_args(int argc, char const *argv[], SysClock *clock) {
 
   return EXIT_SUCCESS;
   
-}
-
-int main(int argc, char const *argv[]) {
-
-  SysClock runTime; 
-  SysClock startTime;
-  SysClock stopTime;
-
-  if (EXIT_FAILURE == check_command_args(argc, argv, &runTime)) {
-    return EXIT_FAILURE;
-  }
-
-  // connect to shm
-  int shmid = attach_shm(SHMKEY, sizeof(SysClock));
-  if (EXIT_FAILURE == shmid) {
-    return EXIT_FAILURE;
-  } 
-  
-  // attach shm
-  SysClock * sysClock = (SysClock *) (shmat(shmid, 0, 0));
-  
-  // set start time and stop times
-  copy_clock(sysClock, &startTime);  
-  set_stop_time(startTime, runTime, &stopTime);
-  
-  unsigned prev_sec = startTime.sec;
-  print_status(startTime, stopTime);
-  printf("--Just Starting\n"); 
-  SysClock currentTime;
-  // loop checking clock in shm
-  while(1){ 
-    copy_clock(sysClock, &currentTime);
-    // if sec change print status
-    if (prev_sec != currentTime.sec) {
-      prev_sec = currentTime.sec;
-      print_status(currentTime, stopTime);
-      int time_passed = currentTime.sec - startTime.sec;
-      printf("--%u seconds have passed since starting\n", time_passed);
-    }
-
-    if (currentTime.sec == stopTime.sec) {
-      if (currentTime.nano >= stopTime.nano) {
-        print_status(currentTime, stopTime);
-        printf("--terminating\n");
-        break;
-      }
-    }
-
-  }
-
-  shmdt(sysClock);
-  
-  return 0;
-
 }

@@ -135,7 +135,7 @@ int main(int argc, char *const argv[])
     pid_t endPID = waitpid(-1, NULL, WNOHANG);
     // 
     if (0 < endPID) {
-      printf("%d ended\n", endPID); 
+      //printf("%d ended\n", endPID); 
       int PTableIndex = findProcessIndex(endPID, processTable, p_table_size);
       if (-1 == PTableIndex) {
         printf("cant find pid: %d in table exiting \n", endPID);
@@ -165,7 +165,7 @@ int main(int argc, char *const argv[])
         } else {
           childrenToLaunch -= 1;
           currentSimul += 1;
-          nextLaunch = mainClock->nano + (parameters.launchInt * 1e6);
+          nextLaunch = (mainClock->nano + (parameters.launchInt * MILLION)) % BILLION;
           processTable[processIndex].occupied = 1;
           processTable[processIndex].pid = pid;
           processTable[processIndex].startSeconds = mainClock->sec;
@@ -186,6 +186,8 @@ int main(int argc, char *const argv[])
     for(int i = 0; i < p_table_size; i++) {
       if (1 == processTable[i].occupied) {
         kill(processTable[i].pid, SIGTERM);
+        waitpid(processTable[i].pid, NULL, 0);
+        processTable[i].occupied = 0;
       }
     }
   }

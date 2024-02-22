@@ -19,7 +19,6 @@
 
 int RUN = 1; // loop control flag
 const int RunT = 60; // timer interval
-
 char * cmd_options = "hn:s:t:i:";
 const int p_table_size = 20;
 

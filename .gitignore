@@ -4,6 +4,9 @@
 # object files
 *.o
 
+# text files
+*.txt
+
 # additional resources
 resource
 

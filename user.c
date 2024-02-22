@@ -121,8 +121,8 @@ void copy_clock(volatile SysClock * sysClock, SysClock * time) {
 }
 
 void set_stop_time(SysClock start, SysClock run, SysClock *stop) {
-  stop->nano = start.nano + run.nano;
-  stop->sec = start.sec + run.sec;
+  stop->nano = (start.nano + run.nano) % BILLION;
+  stop->sec = (start.sec + run.sec) + ((start.nano + run.nano) / BILLION);
 } 
 
 int check_command_args(int argc, char const *argv[], SysClock *clock) {

@@ -47,7 +47,7 @@ int getoptions(int argc,char *const argv[], char * cmd_options, Run_Options * pa
 
 long unsigned getRandom(int min, long unsigned max);
 
-int getEmptyProcess(PCB *processTable, int tableSize);
+int getEmptyProcess(int currentIndex, PCB *processTable, int tableSize);
 int findProcessIndex(int pid, PCB *processTable, int tableSize);
 
 #endif

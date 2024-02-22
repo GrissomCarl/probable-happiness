@@ -45,7 +45,7 @@ static int setupinterrupt(void) { /* set up myhandler for SIGPROF */
 		struct sigaction act;
 		act.sa_handler = myhandler;
 		act.sa_flags = 0;
-		return (sigemptyset(&act.sa_mask) || sigaction(SIGPROF, &act, NULL));
+		return (sigemptyset(&act.sa_mask) || sigaction(SIGINT, &act, NULL) || sigaction(SIGPROF, &act, NULL));
 }
 static int setupitimer(void) { /* set ITIMER_PROF for 2-second intervals */
 		struct itimerval value;
@@ -116,11 +116,11 @@ int main(int argc, char *const argv[])
   // print initial status and proccess table
   print_status(mainClock, argv[0]);
   print_pcb(processTable, p_table_size);
-  
+ 
   // main loop
   while (RUN)  {
     // increment clock nanoseconds
-    mainClock->nano = ((mainClock->nano += 1) % SECOND_AP);
+    mainClock->nano = ((mainClock->nano += INC_CLOCK) % SECOND_AP);
     // check if nanoseconds "rolled over" 
     if (0 == mainClock->nano) {
       // increment seconds
@@ -142,6 +142,7 @@ int main(int argc, char *const argv[])
         break;
       } else {
         processTable[PTableIndex].occupied = 0;
+        currentSimul -= 1;
       }   
     }
     // check if all children ended
@@ -170,7 +171,7 @@ int main(int argc, char *const argv[])
           processTable[processIndex].startSeconds = mainClock->sec;
           processTable[processIndex].startNano = mainClock->nano;
           // check process table for next unoccupied
-          processIndex = getEmptyProcess(processTable, p_table_size);
+          processIndex = getEmptyProcess(processIndex, processTable, p_table_size);
           if (-1 == processIndex) {
             fprintf(stderr, "%s\n", "process table is full exiting...");
             break;
@@ -180,13 +181,17 @@ int main(int argc, char *const argv[])
     }
   }
 
+  if (0 == RUN) {
+    // sighandler ended loop send SIGTERM to children
+    for(int i = 0; i < p_table_size; i++) {
+      if (1 == processTable[i].occupied) {
+        kill(processTable[i].pid, SIGTERM);
+      }
+    }
+  }
   print_status(mainClock, argv[0]);
   print_pcb(processTable, p_table_size);
-  if (RUN) {
-    printf("\n %s \n", "...all processes completed...");
-  } else {
-    printf("\n %s \n", "signal ended loop...Kill all children.");
-  }
+  
   shmdt(mainClock);
   shmctl(shmid, IPC_RMID, NULL);
   
@@ -310,9 +315,9 @@ long unsigned getRandom(int min, long unsigned max) {
   return ((randValue % max) + min);
 }
 
-int getEmptyProcess(PCB *processTable, int tableSize) {
+int getEmptyProcess(int currentIndex, PCB *processTable, int tableSize) {
   int open = -1; 
-  for (int i = 0; i < tableSize; i++) {
+  for (int i = currentIndex + 1; i != currentIndex; i = (i+1)%tableSize) {
     if (processTable[i].occupied == 0) {
       open = i;
       break;

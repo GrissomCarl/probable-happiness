@@ -1,24 +1,25 @@
-CC	= gcc -g3
-CFLAGS  = -g3
+CC = gcc
+CFLAGS = -g3
 TARGET1 = user
-TARGET2 = oss 
+TARGET2 = oss
 
-OBJS1	= user.o
-OBJS2	= oss.o
+OBJS1 = user.o
+OBJS2 = oss.o
 
 all:	$(TARGET1) $(TARGET2)
 
 $(TARGET1):	$(OBJS1)
-	$(CC) -o $(TARGET1) $(OBJS1)
+	$(CC) $(CFLAGS) -o $(TARGET1) $(OBJS1)
 
 $(TARGET2):	$(OBJS2)
-	$(CC) -o $(TARGET2) $(OBJS2)
+	$(CC) $(CFLAGS) -o $(TARGET2) $(OBJS2)
 
-user.o:	user.c
-	$(CC) $(CFLAGS) -c user.c 
+$(OBJS1):	$(TARGET1).c 
+	$(CC) $(CFLAGS) -c $(TARGET1).c 
 
-oss.o:	oss.c
-	$(CC) $(CFLAGS) -c oss.c
+$(OBJS2):	$(TARGET2).c 
+	$(CC) $(CFLAGS) -c $(TARGET2).c 
 
-clean:
+.PHONY:	clean
+clean: 
 	/bin/rm -f *.o $(TARGET1) $(TARGET2)

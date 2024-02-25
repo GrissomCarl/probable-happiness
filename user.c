@@ -1,57 +1,149 @@
-/******************************************************************************
-* Author: Carl Grissom
-* Date: 01/25/2024
-* Filename: user.c
-*
-* Description:
-* CMP_SCI-4760 Project 1
-* user accepts a int argument and loops that many times. 
-* each loop prints pid ppid and iteration sleeps and prints again.
-* 
-* ./user 5
-*
-* loop will run 5 times 
-******************************************************************************/
+/*
+  Author: Carl Grissom
+  Date: 02/12/2024
+  Filename: user.c
 
-#include <stdio.h>
-#include <unistd.h>
+  Description: CMP SCI 4760 project 2
 
+  This program takes "seconds" ("s") and nano "seconds" ("ns") as input 
+  then checks shared memory for current or start "s" and "ns", then loops until 
+  current = start + input outputting status every "second".
 
-void user(int iter){
-  /*
-    simple user process prints pid ppid and loop iteration sleeps and prints again
-  */
+  Example call:
 
-    for (int i = 1; i <= iter; i++) {
-        
-        printf("USER PID:%d PPID:%d Iteration:%d before sleeping\n", getpid(), getppid(), i);
-        
-        sleep(1);
-        
-        printf("USER PID:%d PPID:%d Iteration:%d after sleeping\n", getpid(), getppid(), i);
-    }
+  ./worker 5 500000
 
+  Example output: 
+
+worker pid:xx PPID:xx SYSClocks:xx SYSClockNano:xx TermTimeS:xx TermTimeNano:xx
+--Just Starting
+
+worker pid:xx PPID:xx SYSClocks:xx SYSClockNano:xx TermTimeS:xx TermTimeNano:xx
+--X seconds have passed
+
+worker pid:xx PPID:xx SYSClocks:xx SYSClockNano:xx TermTimeS:xx TermTimeNano:xx
+--Terminating
+
+*/
+
+#include "user.h"
+
+volatile int RUN = 1;
+
+// SIG handler
+static void myhandler(int s) {
+    // handler will end loop
+		int errsave;
+		errsave = errno;
+		RUN = 0;
+		errno = errsave;
+}
+
+static int setupinterrupt(void) { /* set up myhandler for SIGPROF */
+		struct sigaction act;
+		act.sa_handler = myhandler;
+		act.sa_flags = 0;
+		return (sigemptyset(&act.sa_mask) || sigaction(SIGTERM, &act, NULL));
 }
 
 int main(int argc, char const *argv[]) {
 
-  // check args 
-  int sscf_ret = 0;
-  int iter = 0;
-  if (2 != argc) {
-     // error invalid number of argumnets
-     // todo: error handling
-    return -1;
+  SysClock runTime; 
+  SysClock startTime;
+  SysClock stopTime;
+
+  // set up interrupt signals 
+  if (-1 == setupinterrupt()) {
+    perror("Failed to setup handler for SIGPROF");
+    return EXIT_FAILURE;
   }
-   
-  if (1 == (sscf_ret = sscanf(argv[1], "%d", &iter))){
-    user(iter);  
-  } else {
-    // error input not accepted
-    // todo: error handling
-    return -2;
+
+  if (EXIT_FAILURE == check_command_args(argc, argv, &runTime)) {
+    return EXIT_FAILURE;
   }
-    
+
+  // connect to shm
+  int shmid = attach_shm(SHMKEY, sizeof(SysClock));
+  if (EXIT_FAILURE == shmid) {
+    return EXIT_FAILURE;
+  } 
+  
+  // attach shm
+  SysClock * sysClock = (SysClock *) (shmat(shmid, 0, 0));
+  
+  // set start time and stop times
+  copy_clock(sysClock, &startTime);  
+  set_stop_time(startTime, runTime, &stopTime);
+  
+  unsigned prev_sec = startTime.sec;
+  print_status(startTime, stopTime);
+  printf("--Just Starting\n"); 
+  SysClock currentTime;
+  // loop checking clock in shm
+  while(RUN){ 
+    copy_clock(sysClock, &currentTime);
+    // if sec change print status
+    if (prev_sec != currentTime.sec) {
+      prev_sec = currentTime.sec;
+      print_status(currentTime, stopTime);
+      int time_passed = currentTime.sec - startTime.sec;
+      printf("--%u seconds have passed since starting\n", time_passed);
+    }
+
+    if (((currentTime.sec == stopTime.sec) && \
+        (currentTime.nano >= stopTime.nano)) || \
+        (currentTime.sec >= stopTime.sec)){
+      
+      break;
+    }
+
+  }
+  print_status(currentTime, stopTime);
+  printf("--terminating\n");
+  
+  shmdt(sysClock);
   
   return 0;
+
+}
+
+void print_status(SysClock time, SysClock term) {
+  
+  printf("WORKER PID: %d PPID: %d ", getpid(), getppid()); 
+  printf("SysClockS: %u SysClockNano: %llu ", time.sec, time.nano); 
+  printf("TermTimeS: %u TermTimeNano: %llu\n", term.sec, term.nano);
+
+}
+
+void copy_clock(volatile SysClock * sysClock, SysClock * time) {
+  time->nano = sysClock->nano;
+  time->sec = sysClock->sec;
+}
+
+void set_stop_time(SysClock start, SysClock run, SysClock *stop) {
+  stop->nano = (start.nano + run.nano) % BILLION;
+  stop->sec = (start.sec + run.sec) + ((start.nano + run.nano) / BILLION);
+} 
+
+int check_command_args(int argc, char const *argv[], SysClock *clock) {
+  
+  if (3 != argc) {
+    // error invalid number of arguments
+    fprintf(stderr, "%s %s ","invalid number of args:", argv[0]);
+    fprintf(stderr, "%s", "... exiting\n");
+    return EXIT_FAILURE;
+  }
+
+  if (!(sscanf(argv[1], "%u", &clock->sec))) {
+    fprintf(stderr, "%s", "failed to stop seconds\n");
+    return EXIT_FAILURE;
+  }
+  
+  if (!(sscanf(argv[2], "%lld", &clock->nano))) {
+    fprintf(stderr, "%s", "failed to stop nanoseconds\n");
+    return EXIT_FAILURE;
+  }
+
+  return EXIT_SUCCESS;
+  
 }

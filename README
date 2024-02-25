@@ -1,19 +1,14 @@
-project 1
+# CMP SCI 4760  Project 2 Carl Grissom  02/14/2024
 
-The purpose of this project is to familiarize students with the opsys eviornment, 
-while ensuring basic programing and compiling knowledge required for future
-projects.
+usage: ./oss [-h] [-n proc] [-s simul] [-t timeLimitForChildren] [-i intervalInMsToLaunchChildren]
+  h -- help: prints help and usage information
+  n -- proc: the total number of processes to spawn valid values are 1 - 40.
+  s -- simul: the number of processes to run simultaneously valid values 1 - 10.
+  t -- timeLimitForChildren: t + random nanoseconds is the maximum time a child process will run. Valid values are 1 - 59.
+  i -- intervalInMsToLaunchChildren: the minimum amount of time in milliseconds between child processes being launched. Valid values are 0 - 999.
 
-Two executables have been created user and oss. user takes one int argument that is 
-the number of time the loop is to run. The main loop prints pid ppid and curent loop
-iteration sleeps for 1 second and reprints pid ppid and loop iteration. oss uses 
-command line args for number of processes to create number of iterations and number 
-of simultanious processes. 
+./oss has a runtime limit of 60 real world seconds. Clock time reported by ./oss is an estimated as the clock is estimated and not accurate with a real world clock.
 
-Use the supplied makefile to compile with the command make all.
+Example:  ./oss -n 3 -s 2 -t 5 -i 500
 
-show oss usage: oss [-h] [-n proc] [-s simul] [-t iter]
-  -h help prints help and usage information
-  -n proc - the total number of processes to spawn
-  -s simul - the number of processes to run simultaniously
-  -t iter - the number of iterations the user procress will run
+In the given example ./oss will launch 2 child processes a half second apart executing "user" with inputs between 1 and 5 seconds and a random number of nanoseconds. When on of the children ends a another child will launch but no sooner than 500 milliseconds after another process was launched.

@@ -14,10 +14,10 @@ $(TARGET1):	$(OBJS1)
 $(TARGET2):	$(OBJS2)
 	$(CC) $(CFLAGS) -o $(TARGET2) $(OBJS2)
 
-$(OBJS1):	$(TARGET1).c 
+$(OBJS1):	user.c support.h
 	$(CC) $(CFLAGS) -c $(TARGET1).c 
 
-$(OBJS2):	$(TARGET2).c 
+$(OBJS2):	oss.c support.h
 	$(CC) $(CFLAGS) -c $(TARGET2).c 
 
 .PHONY:	clean

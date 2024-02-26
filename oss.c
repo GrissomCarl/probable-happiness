@@ -29,32 +29,6 @@
 #include "oss.h"
 #include "support.h"
 
-
-// SIG handler
-static void myhandler(int s) {
-    // handler will end loop
-		int errsave;
-		errsave = errno;
-		RUN = 0;
-		errno = errsave;
-}
-// TODO signal handler for SIGINT
-
-// TODO signal handler for timing
-static int setupinterrupt(void) { /* set up myhandler for SIGPROF */
-		struct sigaction act;
-		act.sa_handler = myhandler;
-		act.sa_flags = 0;
-		return (sigemptyset(&act.sa_mask) || sigaction(SIGINT, &act, NULL) || sigaction(SIGPROF, &act, NULL));
-}
-static int setupitimer(void) { /* set ITIMER_PROF for 2-second intervals */
-		struct itimerval value;
-		value.it_interval.tv_sec = RunT;
-		value.it_interval.tv_usec = 0;
-		value.it_value = value.it_interval;
-		return (setitimer(ITIMER_PROF, &value, NULL));
-}
-
 int main(int argc, char *const argv[])
 {
   // set random seed to clock time
@@ -119,13 +93,28 @@ int main(int argc, char *const argv[])
  
   // main loop
   while (RUN)  {
-    // increment clock nanoseconds
+
+    /* increment clock nanoseconds
+      TODO: increment clock turn into function
+        clock function should take a max incremnent and number of prrocesses
+        increment should be (max Increment / num processes)
+    */
     mainClock->nano = ((mainClock->nano += INC_CLOCK) % SECOND_AP);
     // check if nanoseconds "rolled over" 
     if (0 == mainClock->nano) {
       // increment seconds
       mainClock->sec += 1;
     }
+    
+    // TODO: calculate next child
+    // TODO: log sending message
+    // TODO: send message to child
+    // TODO: recievce message to child
+    // TODO: log recieving message
+    // TODO: if terminating
+    // TODO: wait for termination
+    // TODO: update Process table
+
     // print status every half second 
     if (0 == (mainClock->nano % HALF_SEC_AP)) {      
       print_status(mainClock, argv[0]);
@@ -200,13 +189,41 @@ int main(int argc, char *const argv[])
   return 0;
 }
 
+// signal handler handler
+static void myhandler(int s) {
+    // handler will end loop
+		int errsave;
+		errsave = errno;
+		RUN = 0;
+		errno = errsave;
+}
+
+// catch interrupts
+static int setupinterrupt(void) { /* set up myhandler for SIGPROF */
+		struct sigaction act;
+		act.sa_handler = myhandler;
+		act.sa_flags = 0;
+		return (sigemptyset(&act.sa_mask) || sigaction(SIGINT, &act, NULL) || sigaction(SIGPROF, &act, NULL));
+}
+
+// set up time for program run time
+static int setupitimer(void) { /* set ITIMER_PROF for 2-second intervals */
+		struct itimerval value;
+		value.it_interval.tv_sec = RunT;
+		value.it_interval.tv_usec = 0;
+		value.it_value = value.it_interval;
+		return (setitimer(ITIMER_PROF, &value, NULL));
+}
+
+
 void print_usage(const char* name) {
-  fprintf(stderr, "usage: %s [-h] [-n proc] [-s simul] [-t timeLimitForChildren] [-i intervalInMsToLaunchChildren]\n",  name);
+  fprintf(stderr, "usage: %s [-h] [-n proc] [-s simul] [-t timeLimitForChildren] [-i intervalInMsToLaunchChildren] [-f logfile]\n",  name);
   fprintf(stderr, "\th -- help: prints help and usage information\n");
   fprintf(stderr, "\tn -- proc: the total number of processes to spawn valid values are 1 - 40.\n");
   fprintf(stderr, "\ts -- simul: the number of processes to run simultaneously valid values 1 - 10.\n");
   fprintf(stderr, "\tt -- timeLimitForChildren: t + random nanoseconds is the maximum time a child process will run. Valid values are 1 - 59.\n");
   fprintf(stderr, "\ti -- intervalInMsToLaunchChildren: the minimum amount of time in milliseconds between child processes being launched. Valid values are 0 - 1000\n\n");
+  fprintf(stderr, "\tf -- lof file: the path to log file where %s output is written in addition to stdout\n", name);
 
   fprintf(stderr, "%s has a runtime limit of 60 real world seconds. Clock time reported by %s is an estimated as the clock is estimated and not accurate with a real world clock.\n\n", name, name);
 }
@@ -280,7 +297,12 @@ int getoptions(int argc, char *const argv[], char * cmd_options, Run_Options * p
         return EXIT_FAILURE;
       }
       break;
-    
+    case 'f':
+      params->logfile = optarg;
+      // TODO: error checking
+
+      break;
+
     case '?':
       // invalid option entered
       printf("Invalid option supplied: %c\n", optopt);
@@ -339,3 +361,17 @@ int findProcessIndex(int pid, PCB *processTable, int tableSize) {
   return found;
 }
 
+int log_send_message(FILE* fd, int id, int pid, SysClock p_time, char *name){
+  int char_written =  fprintf(fd, "%s: Sending message to worker %d PID %d at time %u:%lu\n", name, id, pid, p_time.sec, p_time.nano);
+  return char_written;
+}
+
+int log_recieve_message(FILE* fd, int id, int pid, SysClock p_time, char *name){
+  int char_written =  fprintf(fd, "%s: Recieving message from worker %d PID %d at time %u:%lu\n", name, id, pid, p_time.sec, p_time.nano);
+  return char_written;
+}
+
+int log_termination(FILE* fd, int id, int pid, char *name){
+  int char_written =  fprintf(fd, "%s: Worker %d PID %d planning to terminate.\n", name, id, pid);
+  return char_written;
+}

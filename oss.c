@@ -53,11 +53,10 @@ int main(int argc, char *const argv[])
   }
 
   // create shared memory
-  int shmid = shmget(SHMKEY, sizeof(SysClock), 0777 | IPC_CREAT);
+  int shmid = create_shm(SHMKEY, sizeof(SysClock));
   if (-1 == shmid) {
-    fprintf(stderr, "shmget failure");
     return EXIT_FAILURE;
-  }  
+  }
 
   // attach shared memory 
   SysClock * mainClock = (SysClock *) (shmat(shmid, 0, 0));
@@ -125,7 +124,7 @@ int main(int argc, char *const argv[])
     // 
     if (0 < endPID) {
       //printf("%d ended\n", endPID); 
-      int PTableIndex = findProcessIndex(endPID, processTable, p_table_size);
+      int PTableIndex = find_process_index(endPID, processTable, p_table_size);
       if (-1 == PTableIndex) {
         printf("cant find pid: %d in table exiting \n", endPID);
         break;
@@ -160,7 +159,7 @@ int main(int argc, char *const argv[])
           processTable[processIndex].startSeconds = mainClock->sec;
           processTable[processIndex].startNano = mainClock->nano;
           // check process table for next unoccupied
-          processIndex = getEmptyProcess(processIndex, processTable, p_table_size);
+          processIndex = get_empty_process(processIndex, processTable, p_table_size);
           if (-1 == processIndex) {
             fprintf(stderr, "%s\n", "process table is full exiting...");
             break;
@@ -223,7 +222,7 @@ void print_usage(const char* name) {
   fprintf(stderr, "\ts -- simul: the number of processes to run simultaneously valid values 1 - 10.\n");
   fprintf(stderr, "\tt -- timeLimitForChildren: t + random nanoseconds is the maximum time a child process will run. Valid values are 1 - 59.\n");
   fprintf(stderr, "\ti -- intervalInMsToLaunchChildren: the minimum amount of time in milliseconds between child processes being launched. Valid values are 0 - 1000\n\n");
-  fprintf(stderr, "\tf -- lof file: the path to log file where %s output is written in addition to stdout\n", name);
+  fprintf(stderr, "\tf -- logfile: the path to log file where %s output is written in addition to stdout\n", name);
 
   fprintf(stderr, "%s has a runtime limit of 60 real world seconds. Clock time reported by %s is an estimated as the clock is estimated and not accurate with a real world clock.\n\n", name, name);
 }
@@ -232,7 +231,7 @@ int assign_parameter(char* s, int *set){
   return sscanf(s, "%d", set); 
 }
 
-int getoptions(int argc, char *const argv[], char * cmd_options, Run_Options * params) {
+int get_options(int argc, char *const argv[], char * cmd_options, Run_Options * params) {
   if (2 > argc) {
     print_usage(argv[0]);
     return EXIT_FAILURE;
@@ -333,13 +332,13 @@ void print_status(SysClock * clock, char *name) {
   printf("%s PID: %d SysClockS: %u SysClockNano: %llu\n", name, getpid(), clock->sec, clock->nano);
 }
  
-long unsigned getRandom(int min, long unsigned max) {
+long unsigned get_random(int min, long unsigned max) {
   // returns a random number between min and max 
   long unsigned randValue = rand();
   return ((randValue % max) + min);
 }
 
-int getEmptyProcess(int currentIndex, PCB *processTable, int tableSize) {
+int get_empty_process(int currentIndex, PCB *processTable, int tableSize) {
   int open = -1; 
   for (int i = currentIndex + 1; i != currentIndex; i = (i+1)%tableSize) {
     if (processTable[i].occupied == 0) {
@@ -350,7 +349,7 @@ int getEmptyProcess(int currentIndex, PCB *processTable, int tableSize) {
   return open;
 }
 
-int findProcessIndex(int pid, PCB *processTable, int tableSize) {
+int find_process_index(int pid, PCB *processTable, int tableSize) {
   int found = -1;
   for (int i = 0; i < tableSize; i++) {
     if (pid == processTable[i].pid) {
@@ -366,8 +365,8 @@ int log_send_message(FILE* fd, int id, int pid, SysClock p_time, char *name){
   return char_written;
 }
 
-int log_recieve_message(FILE* fd, int id, int pid, SysClock p_time, char *name){
-  int char_written =  fprintf(fd, "%s: Recieving message from worker %d PID %d at time %u:%lu\n", name, id, pid, p_time.sec, p_time.nano);
+int log_receive_message(FILE* fd, int id, int pid, SysClock p_time, char *name){
+  int char_written =  fprintf(fd, "%s: Receiving message from worker %d PID %d at time %u:%lu\n", name, id, pid, p_time.sec, p_time.nano);
   return char_written;
 }
 

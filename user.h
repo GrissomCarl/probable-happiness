@@ -4,7 +4,6 @@
   Filename: user.h
 
   Description: CMP SCI 4760 project 2
-
   header file for user.c
   
 */
@@ -20,11 +19,10 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-#include "support.h"
+#include "shared_mem.h"
+#include "clock.h"
 
 void print_status(SysClock time, SysClock term);
-void copy_clock(volatile SysClock * sysClock, SysClock * time);
-void set_stop_time(SysClock start, SysClock run, SysClock *stop);
-int check_command_args(int argc, char const *argv[], SysClock *clock);
+int check_command_args(int argc, char const *argv[]);
 
 #endif

@@ -115,17 +115,8 @@ void print_status(SysClock time, SysClock term) {
 
 }
 
-void copy_clock(volatile SysClock * sysClock, SysClock * time) {
-  time->nano = sysClock->nano;
-  time->sec = sysClock->sec;
-}
 
-void set_stop_time(SysClock start, SysClock run, SysClock *stop) {
-  stop->nano = (start.nano + run.nano) % BILLION;
-  stop->sec = (start.sec + run.sec) + ((start.nano + run.nano) / BILLION);
-} 
-
-int check_command_args(int argc, char const *argv[], SysClock *clock) {
+int check_command_args(int argc, char const *argv[]) {
   
   if (3 != argc) {
     // error invalid number of arguments

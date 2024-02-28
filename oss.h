@@ -1,8 +1,18 @@
+/*
+  Author:	Carl Grissom
+  Date:	02/27/2024
+  Filename:	oss.h
+
+  Description:
+
+*/
+
 #ifndef OSS_H
 #define OSS_H
 
 
 #include <errno.h>
+#include <getopt.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -14,7 +24,8 @@
 #include <time.h>
 #include <unistd.h>
 
-#include "support.h"
+#include "shared_mem.h"
+#include "clock.h"
 
 int RUN = 1; // loop control flag
 const int RunT = 60; // timer interval
@@ -43,13 +54,14 @@ void print_pcb(PCB *table, int tableSize);
 void print_status(SysClock * clock, char *name);
 void print_usage(const char* name);
 int assign_parameter(char* s, int *set);
-int getoptions(int argc,char *const argv[], char * cmd_options, Run_Options * params);
-long unsigned getRandom(int min, long unsigned max);
-int getEmptyProcess(int currentIndex, PCB *processTable, int tableSize);
-int findProcessIndex(int pid, PCB *processTable, int tableSize);
-int log_send_message(int fd, int id, int pid, SysClock p_time);
-int log_recieve_message(int fd, int id, int pid, SysClock p_time);
-int log_termination(int fd, int id, int pid);
+int get_options(int argc,char *const argv[], char * cmd_options, Run_Options * params);
+long unsigned get_random(int min, long unsigned max);
+int get_empty_process(int currentIndex, PCB *processTable, int tableSize);
+int find_process_index(int pid, PCB *processTable, int tableSize);
+int log_send_message(FILE* fd, int id, int pid, SysClock p_time, char *name);
+int log_receive_message(FILE* fd, int id, int pid, SysClock p_time, char *name);
+int log_termination(FILE* fd, int id, int pid, char *name);
+
 #endif
 
 

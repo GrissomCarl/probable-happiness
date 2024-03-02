@@ -21,8 +21,10 @@ typedef struct  {
   unsigned long long nano;
 } SysClock;
 
-void print_status(SysClock time, SysClock term);
-void copy_clock(volatile SysClock * sysClock, SysClock * time);
-void set_stop_time(SysClock start, SysClock run, SysClock *stop);
+
+SysClock copy_clock(SysClock * sysClock);
+SysClock set_stop_time(SysClock start, SysClock run);
+void set_clock(SysClock *clock, unsigned seconds, unsigned long nano);
+void increment_clock(SysClock *sysClock, const int INCREMENT, int num_proc);
 
 #endif

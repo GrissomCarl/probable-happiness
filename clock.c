@@ -9,12 +9,33 @@
 
 #include "clock.h"
 
-void copy_clock(volatile SysClock * sysClock, SysClock * time) {
-  time->nano = sysClock->nano;
-  time->sec = sysClock->sec;
+SysClock copy_clock(SysClock * clock) {
+  SysClock time;
+  time.nano = clock->nano;
+  time.sec = clock->sec;
+  return time;
 }
 
-void set_stop_time(SysClock start, SysClock run, SysClock *stop) {
-  stop->nano = (start.nano + run.nano) % BILLION;
-  stop->sec = (start.sec + run.sec) + ((start.nano + run.nano) / BILLION);
+SysClock set_stop_time(SysClock start, SysClock run) {
+  SysClock stop;
+  stop.nano = (start.nano + run.nano) % BILLION;
+  stop.sec = (start.sec + run.sec) + ((start.nano + run.nano) / BILLION);
+  return stop;
 } 
+
+void increment_clock(SysClock *clock, const int INCREMENT, int num_proc){
+    // i am not sure if this should be handled here or in calling function
+    if (0 >= num_proc) {num_proc = 1;}
+    clock->nano = ((clock->nano += (INCREMENT / num_proc)) % BILLION);
+    // check if nanoseconds "rolled over" 
+    if (0 == clock->nano) {
+      // increment seconds
+      clock->sec += 1;
+    }
+}
+
+void set_clock(SysClock *clock, unsigned seconds, unsigned long nano)
+{
+  clock->sec = seconds;
+  clock->nano = nano;
+}

@@ -23,6 +23,8 @@
 #include "clock.h"
 
 void print_status(SysClock time, SysClock term);
-int check_command_args(int argc, char const *argv[]);
+int get_command_args(int argc, char const *argv[], SysClock *clock);
+static void myhandler(int s);
+static int setupinterrupt(void);
 
 #endif

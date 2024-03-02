@@ -30,8 +30,8 @@ int create_shm(int KEY, int size);
 key_t get_message_queue_key(char *file_path);
 int create_message_queue(key_t key);
 int attach_message_queue(key_t key);
-int send_message(int msqid, Msg_Buffer buffer);
-int receive_message(int msqid, Msg_Buffer * buffer);
+int send_message(int msqid, Msg_Buffer *buffer);
+//int receive_message(int msqid, Msg_Buffer * buffer);
   
 
 #endif

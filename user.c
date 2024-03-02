@@ -61,38 +61,45 @@ int main(int argc, char const *argv[])
 
   SysClock currentTime;
   int iteration = 0;
-  Msg_Buffer buffer;
+  Msg_Buffer snd_buffer;
+  Msg_Buffer rcv_buffer;
+  
+  // get first message from parent
+  int rcv = msgrcv(msqid, &rcv_buffer, sizeof(Msg_Buffer), getpid(), 0);
+  currentTime = copy_clock(sysClock);
+  stopTime = set_stop_time(runTime, currentTime);
+  print_status(currentTime, stopTime);
+  printf("--just starting\n");
+
+  // send parent reply
+  snd_buffer.mtype = getppid();
+  snd_buffer.message = 5;
+  send_message(msqid, &snd_buffer);
+
   // loop checking clock in shm
   while (RUN)
   {
-
-    receive_message(msqid, &buffer);
+    int rcv = msgrcv(msqid, &rcv_buffer, sizeof(Msg_Buffer), getpid(), 0);
+    
     currentTime = copy_clock(sysClock);
     print_status(currentTime, stopTime);
-
-    if (iteration == 0)
-    {
-      stopTime = set_stop_time(runTime, currentTime);
-      printf("--just starting\n");
-    }
-    else if (((currentTime.sec == stopTime.sec) &&
+    
+    if (((currentTime.sec == stopTime.sec) &&
               (currentTime.nano >= stopTime.nano)) ||
-             (currentTime.sec >= stopTime.sec))
+             (currentTime.sec > stopTime.sec))
     {
       printf("--terminating after sending message back to oss after %d\n", iteration);
       // send message
-      buffer.message = 1;
-      send_message(msqid, buffer);
-      break;
+      snd_buffer.message = 1;
+      RUN = 0;
     }
     else
     {
       printf("--%d iterations have passed since starting\n", iteration);
+      snd_buffer.message = 2;
     }
-    
-    buffer.message = 0;
-    send_message(msqid, buffer);
-    
+
+    send_message(msqid, &snd_buffer);
     iteration += 1;
   }
 

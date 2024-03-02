@@ -55,11 +55,14 @@ int attach_message_queue(key_t key) {
   return msqid;
 }
 
-int send_message(int msqid, Msg_Buffer buffer) {
+int send_message(int msqid, Msg_Buffer *buffer) {
   size_t size = sizeof(Msg_Buffer)-sizeof(long);
-  return msgsnd(msqid, &buffer, size, 0);
+  return msgsnd(msqid, buffer, size, 0);
 }
-
+/*
 int receive_message(int msqid, Msg_Buffer *buffer) {
-  return msgrcv(msqid, &buffer, sizeof(Msg_Buffer), getpid(), 0);
+  // function does not work as expected, and is not used.
+  int rcv = msgrcv(msqid, &buffer, sizeof(Msg_Buffer), getpid(), 0);
+  return rcv;
 }
+*/

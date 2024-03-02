@@ -131,23 +131,22 @@ int main(int argc, char *const argv[])
       log_send_messages(fd, running_index, processTable[running_index].pid, *mainClock, argv[0]);
       
       // send message to child
-      snd_buffer.message = 1;
-      send_message(msqid, snd_buffer);
+      snd_buffer.mtype = processTable[running_index].pid;
+      snd_buffer.message = 0;
+      send_message(msqid, &snd_buffer);
 
       // receive message to child
-      receive_message(msqid, &rcv_buffer);
-
+      int rcv = msgrcv(msqid, &rcv_buffer, sizeof(Msg_Buffer), getpid(), 0);
+      
       // log receiving message
-      log_send_messages(fd, running_index, processTable[running_index].pid, *mainClock, argv[0]);
+      log_receive_messages(fd, running_index, processTable[running_index].pid, *mainClock, argv[0]);
       
       // if terminating
-      if (ending == rcv_buffer.message)
+      if (1 == rcv_buffer.message)
       {
-        log_termination_messages(fd, processIndex, processTable[processIndex].pid, argv[0]);
-        
+        log_termination_messages(fd, running_index, processTable[running_index].pid, argv[0]);
         // wait for termination
         wait(0);
-        
         // update proccess table
         processTable[running_index].occupied = 0;
         currentSimul -= 1;

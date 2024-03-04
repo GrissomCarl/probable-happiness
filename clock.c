@@ -26,12 +26,12 @@ SysClock set_stop_time(SysClock start, SysClock run) {
 void increment_clock(SysClock *clock, const int INCREMENT, int num_proc){
     // i am not sure if this should be handled here or in calling function
     if (0 >= num_proc) {num_proc = 1;}
-    clock->nano = ((clock->nano += (INCREMENT / num_proc)) % BILLION);
-    // check if nanoseconds "rolled over" 
-    if (0 == clock->nano) {
-      // increment seconds
+    long unsigned past_nano = clock->nano;
+    clock->nano = ((past_nano += (INCREMENT / num_proc)) % BILLION);
+    if (clock->nano < past_nano) { // clock rolled over 
       clock->sec += 1;
     }
+    
 }
 
 void set_clock(SysClock *clock, unsigned seconds, unsigned long nano)

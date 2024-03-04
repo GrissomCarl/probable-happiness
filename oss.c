@@ -43,7 +43,7 @@ int main(int argc, char *const argv[])
   Msg_Buffer rcv_buffer;
   FILE *fd;
   unsigned childrenToLaunch;
-  long unsigned nextLaunch = 0;
+  SysClock nextLaunch = {0};
   int currentSimul = 0;
   // exec arg array and parameter buffers
   char *user_args[3];
@@ -76,20 +76,21 @@ int main(int argc, char *const argv[])
   if (EXIT_FAILURE == get_options(argc, argv, cmd_options, &parameters))
   {
     printf("failed to get options\n");
+    print_usage(argv[0]);
     return EXIT_FAILURE;
   }
 
   // create shared memory
   if (EXIT_FAILURE == (shmid = create_shm(SHMKEY, sizeof(SysClock))))
   {
-    printf("failed to reate shared memory\n");
+    printf("Failed to create shared memory\n");
     return EXIT_FAILURE;
   }
 
   // get message queue key
   if (EXIT_FAILURE == (msqkey = get_message_queue_key(fp)))
   {
-    printf("failed to get msq key\n");
+    printf("Failed to get msq key\n");
     return EXIT_FAILURE;
   }
 
@@ -102,10 +103,9 @@ int main(int argc, char *const argv[])
 
   // attach shared memory
   SysClock *mainClock = (SysClock *)(shmat(shmid, 0, 0));
-
+  
   // initialize clock
   set_clock(mainClock, 0, 0);
-
   // create process table
   int processIndex = 0;
   int running_index = 0;
@@ -154,9 +154,11 @@ int main(int argc, char *const argv[])
     }  
 
     // fork new process if possible
-    if (nextLaunch <= mainClock->nano)
+    if ((currentSimul < parameters.simul) && childrenToLaunch)
     {
-      if (childrenToLaunch && (currentSimul < parameters.simul))
+      if ((nextLaunch.sec < mainClock->sec) || 
+          (nextLaunch.sec == mainClock->sec && 
+           nextLaunch.nano <= mainClock->nano))
       {
         sprintf(seconds, "%u", (int)get_random(1, parameters.limit));
         sprintf(nano, "%lu", get_random(0, BILLION));
@@ -171,7 +173,8 @@ int main(int argc, char *const argv[])
         {
           childrenToLaunch -= 1;
           currentSimul += 1;
-          nextLaunch = (mainClock->nano + (parameters.launchInt * MILLION)) % BILLION;
+          nextLaunch.sec = mainClock->sec + ((mainClock->nano + (parameters.launchInt * MILLION)) / BILLION);
+          nextLaunch.nano = (mainClock->nano + (parameters.launchInt * MILLION)) % BILLION;
           processTable[processIndex].occupied = 1;
           processTable[processIndex].pid = pid;
           processTable[processIndex].startSeconds = mainClock->sec;
@@ -409,8 +412,9 @@ long unsigned get_random(int min, long unsigned max)
 int get_empty_process(int currentIndex, PCB *processTable, int tableSize)
 {
   int open = -1;
-  for (int i = currentIndex + 1; i != currentIndex; i = (i + 1) % tableSize)
+  for (int x = 0; x <= tableSize; x++)
   {
+    int i = (x + currentIndex) % tableSize;
     if (processTable[i].occupied == 0)
     {
       open = i;
@@ -423,8 +427,9 @@ int get_empty_process(int currentIndex, PCB *processTable, int tableSize)
 int get_next_running_process(int currentIndex, PCB processTable[], int tableSize)
 {
   int open = -1;
-  for (int i = currentIndex + 1; i != currentIndex; i = (i + 1) % tableSize)
+  for (int x = 1; x <= tableSize + 1; x++)
   {
+    int i = (x + currentIndex) % tableSize; 
     if (processTable[i].occupied == 1)
     {
       open = i;
@@ -494,3 +499,4 @@ void log_termination_messages(FILE *fd, int id, int pid, char *name)
   log_termination(fd, id, pid, name);
   log_termination(stdout, id, pid, name);
 }
+

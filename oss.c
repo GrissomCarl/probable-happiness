@@ -75,8 +75,6 @@ int main(int argc, char *const argv[])
   // get command options
   if (EXIT_FAILURE == get_options(argc, argv, cmd_options, &parameters))
   {
-    printf("failed to get options\n");
-    print_usage(argv[0]);
     return EXIT_FAILURE;
   }
 
@@ -301,25 +299,23 @@ int get_options(int argc, char *const argv[], char *cmd_options, Run_Options *pa
   int simul_set = 0;
   int limit_set = 0;
   int iterval_set = 0;
+  int lfp_length = 0;
+
   while (-1 != (opt = getopt(argc, argv, cmd_options)))
   {
     switch (opt)
     {
     case 'h':
-      // print usage
-      print_usage(argv[0]);
-      return EXIT_FAILURE;
       break;
     case 'n':
       // create and check for limit of number of processes
       // assign value to proc
       proc_set = assign_parameter(optarg, &params->proc);
       // error check
-      if ((0 == proc_set) || (0 > params->proc) || (40 < params->proc))
+      if ((0 >= proc_set) || (0 > params->proc) || (40 < params->proc))
       {
-        fprintf(stderr, "-n proc - invalid parameter: %s\n", optarg);
-        print_usage(argv[0]);
-        return EXIT_FAILURE;
+        //fprintf(stderr, "-n proc - invalid parameter: %s\n", optarg);
+        proc_set = 0;
       }
       break;
 
@@ -327,11 +323,10 @@ int get_options(int argc, char *const argv[], char *cmd_options, Run_Options *pa
       // assign value to simul
       simul_set = assign_parameter(optarg, &params->simul);
       // error check
-      if ((0 == simul_set) || (0 > params->simul) || (10 < params->simul))
+      if ((0 >= simul_set) || (0 > params->simul) || (10 < params->simul))
       {
-        fprintf(stderr, "-s simul - invalid parameter: %s\n", optarg);
-        print_usage(argv[0]);
-        return EXIT_FAILURE;
+        //fprintf(stderr, "-s simul - invalid parameter: %s\n", optarg);
+        simul_set = 0;
       }
       break;
 
@@ -339,11 +334,10 @@ int get_options(int argc, char *const argv[], char *cmd_options, Run_Options *pa
       // assign value to iter
       limit_set = assign_parameter(optarg, &params->limit);
       // error check
-      if ((0 == limit_set) || (0 > params->limit) || (59 < params->limit))
+      if ((0 >= limit_set) || (0 > params->limit) || (59 < params->limit))
       {
-        fprintf(stderr, "-t timeLimitForChildren - invalid parameter: %s\n", optarg);
-        print_usage(argv[0]);
-        return EXIT_FAILURE;
+        //fprintf(stderr, "-t timeLimitForChildren - invalid parameter: %s\n", optarg);
+        limit_set = 0;
       }
       break;
 
@@ -351,34 +345,36 @@ int get_options(int argc, char *const argv[], char *cmd_options, Run_Options *pa
       // assign value to limit
       iterval_set = assign_parameter(optarg, &params->launchInt);
       // error check
-      if ((0 == iterval_set) ||
+      if ((0 >= iterval_set) ||
           (0 > params->launchInt) ||
           (100000 < params->simul))
       {
-        fprintf(stderr, "-i intervalInMsToLaunchChildren - \
-                        invalid parameter: %s\n",
-                optarg);
-        print_usage(argv[0]);
-        return EXIT_FAILURE;
+        //fprintf(stderr, "-i intervalInMsToLaunchChildren - \
+                        invalid parameter: %s\n",optarg);
+        iterval_set = 0;
       }
       break;
     case 'f':
-      params->logfile = optarg;
-      // TODO: error checking
-
+      lfp_length = sscanf(optarg, "%s", params->logfile);
+      if (0 >= lfp_length) {
+        //printf("failed to set log file path: %s\n", optarg);
+        lfp_length = 0;
+      }
       break;
 
     case '?':
       // invalid option entered
       printf("Invalid option supplied: %c\n", optopt);
+      break;
     default:
-      print_usage(argv[0]);
-      return EXIT_FAILURE;
+      break;
     }
   }
-  if (iterval_set && simul_set && limit_set && proc_set)
+  if (iterval_set && simul_set && limit_set && proc_set && lfp_length)
   {
     return EXIT_SUCCESS;
+  } else {
+    print_usage(argv[0]);
   }
   return EXIT_FAILURE;
 }

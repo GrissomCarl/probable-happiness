@@ -45,7 +45,7 @@ typedef struct
   unsigned simul;
   unsigned limit;
   unsigned launchInt;
-  char *logfile;
+  char logfile[101];
 } Run_Options;
 
 enum entry
@@ -66,12 +66,13 @@ int find_process_index(int pid, PCB *processTable, int tableSize);
 int log_send_message(FILE *fd, int id, int pid, SysClock p_time, char *name);
 int log_receive_message(FILE *fd, int id, int pid, SysClock p_time, char *name);
 int log_termination(FILE *fd, int id, int pid, char *name);
+
+void initialize_process_table(PCB *processTable, int p_table_size);
 void log_send_messages(FILE *fd, int id, int pid, SysClock clock, char *name);
 void log_receive_messages(FILE *fd, int id, int pid, SysClock clock, char *name);
 void log_termination_messages(FILE *fd, int id, int pid, char *name);
-void print_pcb(PCB table[], int tableSize);
-void print_status(SysClock *clock, char *name);
+void print_pcb(FILE* fd, PCB table[], int tableSize);
+void print_status(FILE* fd, SysClock *clock, char *name);
 void print_usage(const char *name);
-void initialize_process_table(PCB *processTable, int p_table_size);
-
+void update_status(FILE* fd, PCB table[], SysClock *clock, char *name, int tableSize);
 #endif

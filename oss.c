@@ -110,10 +110,38 @@ int main(int argc, char *const argv[])
   PCB processTable[p_table_size];
   initialize_process_table(processTable, p_table_size);
   childrenToLaunch = parameters.proc;
-  fd = fopen(parameters.logfile, "w+");
+  
+  // create initial process 
+  sprintf(seconds, "%u", (int)get_random(1, parameters.limit));
+  sprintf(nano, "%lu", get_random(0, BILLION));
+  user_args[1] = seconds;
+  user_args[2] = nano;
+  
+  pid_t pid = fork();
+  if (0 == pid)
+  { // launch initial process
+    execlp(user_args[0], user_args[0], user_args[1], user_args[2], NULL);
+  } else {  
+    // update process table after launch
+    processTable[processIndex].occupied = 1;
+    processTable[processIndex].pid = pid;
+    processTable[processIndex].startSeconds = mainClock->sec;
+    processTable[processIndex].startNano = mainClock->nano;
+    
+    // update control variables 
+    currentSimul += 1;      // now have running child 
+    childrenToLaunch -= 1;  // launched a child 
+    processIndex = 1;       // next empty process
+    
+    // update next launch 
+    nextLaunch.sec = mainClock->sec + ((mainClock->nano + (parameters.launchInt * MILLION)) / BILLION);
+    nextLaunch.nano = (mainClock->nano + (parameters.launchInt * MILLION)) % BILLION;
+  }
+
   // print initial status and proccess table
-  print_status(mainClock, argv[0]);
-  print_pcb(processTable, p_table_size);
+  fd = fopen(parameters.logfile, "w+");
+  update_status(fd, processTable, mainClock, argv[0], p_table_size);
+  update_status(stdout, processTable, mainClock, argv[0], p_table_size);
 
   // main loop
   while (RUN)
@@ -162,7 +190,7 @@ int main(int argc, char *const argv[])
         sprintf(nano, "%lu", get_random(0, BILLION));
         user_args[1] = seconds;
         user_args[2] = nano;
-        pid_t pid = fork();
+        pid = fork();
         if (0 == pid)
         {
           execlp(user_args[0], user_args[0], user_args[1], user_args[2], NULL);
@@ -171,12 +199,15 @@ int main(int argc, char *const argv[])
         {
           childrenToLaunch -= 1;
           currentSimul += 1;
+
           nextLaunch.sec = mainClock->sec + ((mainClock->nano + (parameters.launchInt * MILLION)) / BILLION);
           nextLaunch.nano = (mainClock->nano + (parameters.launchInt * MILLION)) % BILLION;
+          
           processTable[processIndex].occupied = 1;
           processTable[processIndex].pid = pid;
           processTable[processIndex].startSeconds = mainClock->sec;
           processTable[processIndex].startNano = mainClock->nano;
+          
           // check process table for next unoccupied
           processIndex = get_empty_process(processIndex, processTable, p_table_size);
           if (-1 == processIndex)
@@ -191,8 +222,8 @@ int main(int argc, char *const argv[])
     // print status every half second
     if (0 == (mainClock->nano % HALF_SEC_AP))
     {
-      print_status(mainClock, argv[0]);
-      print_pcb(processTable, p_table_size);
+      update_status(fd, processTable, mainClock, argv[0], p_table_size);
+      update_status(stdout, processTable, mainClock, argv[0], p_table_size);
     }
 
     // check if all processes have ended
@@ -220,8 +251,8 @@ int main(int argc, char *const argv[])
   }
 
   // print final status
-  print_status(mainClock, argv[0]);
-  print_pcb(processTable, p_table_size);
+  // print_status(mainClock, argv[0]);
+  // print_pcb(processTable, p_table_size);
 
   if (-1 == shmdt(mainClock)) {
     perror("shmdt failed to detach shared memory");
@@ -276,8 +307,8 @@ void print_usage(const char *name)
   fprintf(stderr, "\t%s\n", "s -- simul: the number of processes to run simultaneously valid values 1 - 10.");
   fprintf(stderr, "\t%s\n", "t -- timeLimitForChildren: t + random nanoseconds is the maximum time a child process will run. Valid values are 1 - 59.");
   fprintf(stderr, "\t%s\n", "i -- intervalInMsToLaunchChildren: the minimum amount of time in milliseconds between child processes being launched. Valid values are 0 - 1000");
-  fprintf(stderr, "\t%s %s %s\n\n", "f -- logfile: the path to log file where", name, "output is written in addition to stdout");
-  
+  fprintf(stderr, "\t%s %s %s\n", "f -- logfile: the path to log file where", name, "output is written in addition to stdout");
+  fprintf(stderr, "\t\t%s\n\n", "log file has a path limit of 100 chars.");
   fprintf(stderr, "%s %s ", "has a runtime limit of 60 real world seconds. Clock time reported by", name);
   fprintf(stderr,"%s %s\n\n", "is an estimated as the clock is estimated and not accurate with a real world clock.\n", name);
 }
@@ -379,25 +410,6 @@ int get_options(int argc, char *const argv[], char *cmd_options, Run_Options *pa
   return EXIT_FAILURE;
 }
 
-void print_pcb(PCB table[], int tableSize)
-{
-  printf("Process Table:\n");
-  printf("Entry Occupied PID  StartS  StartN\n");
-  for (int i = 0; i < tableSize; i++)
-  {
-    printf("%d \t", i);
-    printf("%d \t", table[i].occupied);
-    printf("%d \t", table[i].pid);
-    printf("%u \t", table[i].startSeconds);
-    printf("%d \n", table[i].startNano);
-  }
-}
-
-void print_status(SysClock *clock, char *name)
-{
-  printf("%s PID: %d SysClockS: %u SysClockNano: %llu\n", name, getpid(), clock->sec, clock->nano);
-}
-
 long unsigned get_random(int min, long unsigned max)
 {
   // returns a random number between min and max
@@ -496,3 +508,26 @@ void log_termination_messages(FILE *fd, int id, int pid, char *name)
   log_termination(stdout, id, pid, name);
 }
 
+void print_pcb(FILE* fd, PCB table[], int tableSize)
+{
+  fprintf(fd,"Process Table:\n");
+  fprintf(fd,"| Entry | Occupied |    PID   |  StartS |    StartN    |\n");
+  for (int i = 0; i < tableSize; i++)
+  {
+    fprintf(fd,"|%4d%3s|", i, " ");
+    fprintf(fd,"%5d%5s|", table[i].occupied, " ");
+    fprintf(fd,"%8d%2s|", table[i].pid, " ");
+    fprintf(fd,"%5u%4s|", table[i].startSeconds, " ");
+    fprintf(fd,"%12d%2s|\n", table[i].startNano, " ");
+  }
+}
+
+void print_status(FILE* fd, SysClock *clock, char *name)
+{
+  fprintf(fd, "%s PID: %d SysClockS: %u SysClockNano: %llu\n", name, getpid(), clock->sec, clock->nano);
+}
+
+void update_status(FILE* fd, PCB table[], SysClock *clock, char *name, int tableSize){
+  print_status(fd, clock, name);
+  print_pcb(fd, table, tableSize);
+}

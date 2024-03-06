@@ -1,3 +1,2 @@
--[ ] Update Makefile for the inclusion of clock and shared_mem files
-
+BUG: print update sometimes missed when clock increment no longer evaluates properly (0 == clock.nano % HALF_SEC) 
 

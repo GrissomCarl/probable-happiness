@@ -309,8 +309,8 @@ void print_usage(const char *name)
   fprintf(stderr, "\t%s\n", "i -- intervalInMsToLaunchChildren: the minimum amount of time in milliseconds between child processes being launched. Valid values are 0 - 1000");
   fprintf(stderr, "\t%s %s %s\n", "f -- logfile: the path to log file where", name, "output is written in addition to stdout");
   fprintf(stderr, "\t\t%s\n\n", "log file has a path limit of 100 chars.");
-  fprintf(stderr, "%s %s ", "has a runtime limit of 60 real world seconds. Clock time reported by", name);
-  fprintf(stderr,"%s %s\n\n", "is an estimated as the clock is estimated and not accurate with a real world clock.\n", name);
+  fprintf(stderr, "%s %s ", name, "has a runtime limit of 60 real world seconds. Clock time reported by");
+  fprintf(stderr, "%s %s\n\n", name, "is an estimated and not accurate with a real world clock.\n");
 }
 
 int assign_parameter(char *s, int *set)

@@ -59,6 +59,7 @@ int send_message(int msqid, Msg_Buffer *buffer) {
   size_t size = sizeof(Msg_Buffer)-sizeof(long);
   return msgsnd(msqid, buffer, size, 0);
 }
+
 /*
 int receive_message(int msqid, Msg_Buffer *buffer) {
   // function does not work as expected, and is not used.

@@ -1,25 +1,28 @@
 CC = gcc
 CFLAGS = -g3
-TARGET1 = user
-TARGET2 = oss
 
-OBJS1 = user.o
-OBJS2 = oss.o
+all:	shared_mem.o clock.o user.o oss.o
+	$(CC) $(CFLAGS) -o oss oss.o clock.o shared_mem.o
+	$(CC) $(CFLAGS) -o user user.o clock.o shared_mem.o
 
-all:	$(TARGET1) $(TARGET2)
+oss:	oss.o shared_mem.o clock.o
+	$(CC) $(CFLAGS) -o oss oss.o clock.o shared_mem.o
 
-$(TARGET1):	$(OBJS1)
-	$(CC) $(CFLAGS) -o $(TARGET1) $(OBJS1)
+user:	user.o shared_mem.o clock.o
+	$(CC) $(CFLAGS) -o user user.o clock.o shared_mem.o
 
-$(TARGET2):	$(OBJS2)
-	$(CC) $(CFLAGS) -o $(TARGET2) $(OBJS2)
+user.o:	user.c user.h clock.h shared_mem.h
+	$(CC) $(CFLAGS) -c user.c 
 
-$(OBJS1):	$(TARGET1).c 
-	$(CC) $(CFLAGS) -c $(TARGET1).c 
+oss.o:	oss.c oss.h clock.h shared_mem.h
+	$(CC) $(CFLAGS) -c oss.c 
 
-$(OBJS2):	$(TARGET2).c 
-	$(CC) $(CFLAGS) -c $(TARGET2).c 
+clock.o:	clock.c clock.h
+	$(CC) $(CFLAGS) -c clock.c
 
-.PHONY:	clean
+shared_mem.o:	shared_mem.c shared_mem.h
+	$(CC) $(CFLAGS) -c shared_mem.c
+
+.PHONY: clean
 clean: 
-	/bin/rm -f *.o $(TARGET1) $(TARGET2)
+	/bin/rm -f *.o user oss

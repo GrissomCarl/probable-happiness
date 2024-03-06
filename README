@@ -1,14 +1,81 @@
-# CMP SCI 4760  Project 2 Carl Grissom  02/14/2024
+# CMP SCI 4760 Project 2 Carl Grissom 02/14/2024
 
-usage: ./oss [-h] [-n proc] [-s simul] [-t timeLimitForChildren] [-i intervalInMsToLaunchChildren]
-  h -- help: prints help and usage information
-  n -- proc: the total number of processes to spawn valid values are 1 - 40.
-  s -- simul: the number of processes to run simultaneously valid values 1 - 10.
-  t -- timeLimitForChildren: t + random nanoseconds is the maximum time a child process will run. Valid values are 1 - 59.
-  i -- intervalInMsToLaunchChildren: the minimum amount of time in milliseconds between child processes being launched. Valid values are 0 - 999.
+The program appears to meet all project requirements. The program does some
+error checking on inputs, and a check for valid values is made. valid
+parameters are described in the usage, and can be seen below or with the -h
+option. Outside of limits on parameters the output of the process table has
+been modified for readability, example of "oss" output can be seen below. I did
+have one function a wrapper for the recvmsg function that received messages and
+returned the actual message in "shared_mem.c", it was commented out for latter
+consideration.
 
-./oss has a runtime limit of 60 real world seconds. Clock time reported by ./oss is an estimated as the clock is estimated and not accurate with a real world clock.
+Use the included makefile and "make all" command to compile.
 
-Example:  ./oss -n 3 -s 2 -t 5 -i 500
+"make clean" will remove all .o files along with "user" and "oss" executable files.
 
-In the given example ./oss will launch 2 child processes a half second apart executing "user" with inputs between 1 and 5 seconds and a random number of nanoseconds. When on of the children ends a another child will launch but no sooner than 500 milliseconds after another process was launched.
+usage: ./oss [-h] [-n proc] [-s simul] [-t timeLimitForChildren] [-i intervalInMsToLaunchChildren] [-f logfile]
+  -h -- help: prints help and usage information
+  -n -- proc: the total number of processes to spawn valid values are 1 - 40.
+  -s -- simul: the number of processes to run simultaneously valid
+        values 1 - 10.
+  -t -- timeLimitForChildren: t + random nanoseconds is the maximum time a
+        child process will run. Valid values are 1 - 59.
+  -i -- intervalInMsToLaunchChildren: the minimum amount of time in 
+        milliseconds between child processes being launched. Valid values are
+        0 - 1000.
+  -f -- logfile: the path to log file where ./oss output is written in
+        addition to stdout log file has a path limit of 100 chars.
+
+./oss has a runtime limit of 60 real world seconds. Clock time reported
+by ./oss is an estimated as the clock is estimated and not accurate with a
+real world clock.
+
+Example: $./oss -n3 -s1 -t2 -i800 -f logfile.txt
+
+After calling "oss" the program will set up message queues, log file, parse
+option, and initialize the first process. The first process will start at 0.
+0, the initial time and Process table will be printed. The program will
+then enter its main loop first incrementing the clock, check for a running
+child process communicate with child logging messages, check to see if
+additional process can be launched, if so a new child will be forked and
+executed. Program runs until all process have completed or 60 real world
+seconds have passed.
+
+Example log file output:
+
+./oss PID: 170933 SysClockS: 0 SysClockNano: 0
+Process Table:
+| Entry | Occupied |   PID  | StartS | StartN |
+|   0   |     1    | 170936 |    0   |    0   |
+|   1   |     0    |    0   |    0   |    0   |
+|   2   |     0    |    0   |    0   |    0   |
+|   3   |     0    |    0   |    0   |    0   |
+|   4   |     0    |    0   |    0   |    0   |
+|   5   |     0    |    0   |    0   |    0   |
+|   6   |     0    |    0   |    0   |    0   |
+|   7   |     0    |    0   |    0   |    0   |
+|   8   |     0    |    0   |    0   |    0   |
+|   9   |     0    |    0   |    0   |    0   |
+|   10  |     0    |    0   |    0   |    0   |
+|   11  |     0    |    0   |    0   |    0   |
+|   12  |     0    |    0   |    0   |    0   |
+|   13  |     0    |    0   |    0   |    0   |
+|   14  |     0    |    0   |    0   |    0   |
+|   15  |     0    |    0   |    0   |    0   |
+|   16  |     0    |    0   |    0   |    0   |
+|   17  |     0    |    0   |    0   |    0   |
+|   18  |     0    |    0   |    0   |    0   |
+|   19  |     0    |    0   |    0   |    0   |
+./oss: Sending message to worker 0 PID 170936 at time 0:250000000
+./oss: Receiving message from worker 0 PID 170936 at time 0:250000000
+./oss: Sending message to worker 0 PID 170936 at time 0:500000000
+./oss: Receiving message from worker 0 PID 170936 at time 0:500000000
+./oss PID: 170933 SysClockS: 0 SysClockNano: 500000000
+
+
+Notes:
+I think the project is in need of revision, but don't want to break it.
+revision needed functions should be made for checking nextlaunch, if
+children can be forked, updating pcb on child fork, updating nextlaunch,
+mostly all of the child forking stuff that is replicated in oss.c lines 
+114 - 140 and 189 - 210.

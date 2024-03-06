@@ -1,9 +1,9 @@
 /*
   Author: Carl Grissom
-  Date: 02/29/2024
+  Date: 03/06/2024
   Filename: oss.c
 
-  Description: CMP SCI 4760 project 2
+  Description: CMP SCI 4760 project 3
 
   Creates and manages -s simultaneous executions of the user process until all
   -n process have been completed. management process will start processes with
@@ -32,6 +32,27 @@ enum status
 {
   ending = 1
 };
+
+int should_status_print(SysClock time){
+  // function checks current time against the time to print the next status update
+  static unsigned sec = 0;
+  static long unsigned nano = HALF_SEC;
+  unsigned long raw nano = 0;
+  int print_status = ((time.nano >= nano and time.sec == sec) || (time.sec > sec));
+
+if (print) { // time to print the status
+    // update sec and and nano for next print
+    raw_nano = time.nano + HALF_SEC;
+    nano = raw_nano % BILLION;
+
+    if (raw_nano > BILLION){
+      sec++;
+    }
+
+  }
+
+  return print;
+}
 
 int main(int argc, char *const argv[])
 {

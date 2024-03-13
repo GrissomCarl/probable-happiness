@@ -26,6 +26,6 @@ typedef struct  {
 SysClock copy_clock(SysClock * sysClock);
 SysClock set_stop_time(SysClock start, SysClock run);
 void set_clock(SysClock *clock, unsigned seconds, unsigned long nano);
-void increment_clock(SysClock *sysClock, const int INCREMENT, int num_proc);
+void increment_time(SysClock *sysClock, unsigned nano_inc, unsigned sec_inc);
 
 #endif

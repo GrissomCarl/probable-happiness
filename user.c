@@ -24,7 +24,7 @@ int main(int argc, char const *argv[])
   SysClock runTime;
   SysClock startTime;
   SysClock stopTime;
-  char * fp = "msg_queue.txt";
+  char * fp = "msq_queue.txt";
   // set up interrupt signals
   if (-1 == setupinterrupt())
   {

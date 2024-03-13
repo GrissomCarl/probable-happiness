@@ -52,8 +52,8 @@ int main(int argc, char *const argv[])
   char nano[50] = "0";
 
   // create
-  char *fp = "msg_queue.txt";
-  system("touch msg_queue.txt");
+  char *msq_file = "msq_queue.txt";
+  system("touch msq_queue.txt");
 
   // set random seed to clock time
   srand((unsigned)time(NULL));
@@ -86,7 +86,7 @@ int main(int argc, char *const argv[])
   }
 
   // get message queue key
-  if (EXIT_FAILURE == (msqkey = get_message_queue_key(fp)))
+  if (EXIT_FAILURE == (msqkey = get_message_queue_key(msq_file)))
   {
     printf("Failed to get msq key\n");
     return EXIT_FAILURE;
@@ -263,10 +263,6 @@ int main(int argc, char *const argv[])
       }
     }
   }
-
-  // print final status
-  // print_status(mainClock, argv[0]);
-  // print_pcb(processTable, p_table_size);
 
   if (-1 == shmdt(mainClock))
   {

@@ -55,9 +55,12 @@ enum entry
 };
 
 static void myhandler(int s);
+
 static int setupinterrupt(void);
 static int setupitimer(void);
+
 long unsigned get_random(int min, long unsigned max);
+
 int assign_parameter(char *s, int *set);
 int get_options(int argc, char *const argv[], char *cmd_options, Run_Options *params);
 int get_empty_process(int currentIndex, PCB *processTable, int tableSize);
@@ -72,7 +75,8 @@ void log_send_messages(FILE *fd, int id, int pid, SysClock clock, char *name);
 void log_receive_messages(FILE *fd, int id, int pid, SysClock clock, char *name);
 void log_termination_messages(FILE *fd, int id, int pid, char *name);
 void print_pcb(FILE* fd, PCB table[], int tableSize);
-void print_status(FILE* fd, SysClock *clock, char *name);
+void print_status(FILE* fd, SysClock clock, char *name);
 void print_usage(const char *name);
-void update_status(FILE* fd, PCB table[], SysClock *clock, char *name, int tableSize);
+void update_status(FILE* fd, PCB table[], SysClock clock, char *name, int tableSize);
+
 #endif

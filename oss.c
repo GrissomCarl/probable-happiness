@@ -33,27 +33,6 @@ enum status
   ending = 1
 };
 
-int should_status_print(SysClock time){
-  // function checks current time against the time to print the next status update
-  static unsigned sec = 0;
-  static long unsigned nano = HALF_SEC;
-  unsigned long raw nano = 0;
-  int print_status = ((time.nano >= nano and time.sec == sec) || (time.sec > sec));
-
-if (print) { // time to print the status
-    // update sec and and nano for next print
-    raw_nano = time.nano + HALF_SEC;
-    nano = raw_nano % BILLION;
-
-    if (raw_nano > BILLION){
-      sec++;
-    }
-
-  }
-
-  return print;
-}
-
 int main(int argc, char *const argv[])
 {
   int msqid;
@@ -64,7 +43,7 @@ int main(int argc, char *const argv[])
   Msg_Buffer rcv_buffer;
   FILE *fd;
   unsigned childrenToLaunch;
-  SysClock nextLaunch = {0};
+  SysClock launchClock = {0};
   int currentSimul = 0;
   // exec arg array and parameter buffers
   char *user_args[3];
@@ -72,8 +51,8 @@ int main(int argc, char *const argv[])
   char seconds[50] = "0";
   char nano[50] = "0";
 
-  // create 
-  char * fp = "msg_queue.txt";
+  // create
+  char *fp = "msg_queue.txt";
   system("touch msg_queue.txt");
 
   // set random seed to clock time
@@ -122,7 +101,7 @@ int main(int argc, char *const argv[])
 
   // attach shared memory
   SysClock *mainClock = (SysClock *)(shmat(shmid, 0, 0));
-  
+
   // initialize clock
   set_clock(mainClock, 0, 0);
   // create process table
@@ -131,44 +110,66 @@ int main(int argc, char *const argv[])
   PCB processTable[p_table_size];
   initialize_process_table(processTable, p_table_size);
   childrenToLaunch = parameters.proc;
-  
-  // create initial process 
+  long long unsigned launch_interval_nano = parameters.launchInt*MILLION;
+  // create initial process
   sprintf(seconds, "%u", (int)get_random(1, parameters.limit));
   sprintf(nano, "%lu", get_random(0, BILLION));
   user_args[1] = seconds;
   user_args[2] = nano;
-  
+
   pid_t pid = fork();
   if (0 == pid)
   { // launch initial process
     execlp(user_args[0], user_args[0], user_args[1], user_args[2], NULL);
-  } else {  
+  }
+  else
+  {
     // update process table after launch
     processTable[processIndex].occupied = 1;
     processTable[processIndex].pid = pid;
     processTable[processIndex].startSeconds = mainClock->sec;
     processTable[processIndex].startNano = mainClock->nano;
-    
-    // update control variables 
-    currentSimul += 1;      // now have running child 
-    childrenToLaunch -= 1;  // launched a child 
-    processIndex = 1;       // next empty process
-    
-    // update next launch 
-    nextLaunch.sec = mainClock->sec + ((mainClock->nano + (parameters.launchInt * MILLION)) / BILLION);
-    nextLaunch.nano = (mainClock->nano + (parameters.launchInt * MILLION)) % BILLION;
+
+    // update control variables
+    currentSimul += 1;     // now have running child
+    childrenToLaunch -= 1; // launched a child
+    processIndex = 1;      // next empty process
+
+    // update next launch
+    increment_clock(&launchClock, launch_interval_nano, 0);
   }
 
+  SysClock statusClock = {0};
   // print initial status and proccess table
   fd = fopen(parameters.logfile, "w+");
-  update_status(fd, processTable, mainClock, argv[0], p_table_size);
-  update_status(stdout, processTable, mainClock, argv[0], p_table_size);
-
+  update_status(fd, processTable, statusClock, argv[0], p_table_size);
+  update_status(stdout, processTable, statusClock, argv[0], p_table_size);
+  increment_clock(&statusClock, HALF_BILL, 0);
+  long unsigned prev_nano;
   // main loop
   while (RUN)
   {
+    prev_nano = mainClock->nano;
+    increment_clock(mainClock, CLOCK_INC, currentSimul);
 
-    increment_clock(mainClock, INC_CLOCK, currentSimul);
+    // print status every half second
+    if (prev_nano > mainClock->nano)
+    { // time to status print X:0
+      update_status(fd, processTable, statusClock, argv[0], p_table_size);
+      update_status(stdout, processTable, statusClock, argv[0], p_table_size);
+      increment_clock(&statusClock, HALF_BILL, 0);
+    }
+    else if ((HALF_BILL > prev_nano) && (mainClock->nano >= HALF_BILL))
+    { // time to status print X:500000000
+      update_status(fd, processTable, statusClock, argv[0], p_table_size);
+      update_status(stdout, processTable, statusClock, argv[0], p_table_size);
+      increment_clock(&statusClock, HALF_BILL, 0);
+    }
+    else
+    { // do nothing
+      ;
+    }
+
 
     // calculate next child
     running_index = get_next_running_process(running_index, processTable, p_table_size);
@@ -176,7 +177,7 @@ int main(int argc, char *const argv[])
     {
       // log sending message
       log_send_messages(fd, running_index, processTable[running_index].pid, *mainClock, argv[0]);
-      
+
       // send message to child
       snd_buffer.mtype = processTable[running_index].pid;
       snd_buffer.message = 0;
@@ -184,10 +185,10 @@ int main(int argc, char *const argv[])
 
       // receive message to child
       int rcv = msgrcv(msqid, &rcv_buffer, sizeof(Msg_Buffer), getpid(), 0);
-      
+
       // log receiving message
       log_receive_messages(fd, running_index, processTable[running_index].pid, *mainClock, argv[0]);
-      
+
       // if terminating
       if (1 == rcv_buffer.message)
       {
@@ -198,14 +199,14 @@ int main(int argc, char *const argv[])
         processTable[running_index].occupied = 0;
         currentSimul -= 1;
       }
-    }  
+    }
 
     // fork new process if possible
     if ((currentSimul < parameters.simul) && childrenToLaunch)
     {
-      if ((nextLaunch.sec < mainClock->sec) || 
-          (nextLaunch.sec == mainClock->sec && 
-           nextLaunch.nano <= mainClock->nano))
+      if ((launchClock.sec < mainClock->sec) ||
+          (launchClock.sec == mainClock->sec &&
+           launchClock.nano <= mainClock->nano))
       {
         sprintf(seconds, "%u", (int)get_random(1, parameters.limit));
         sprintf(nano, "%lu", get_random(0, BILLION));
@@ -221,14 +222,13 @@ int main(int argc, char *const argv[])
           childrenToLaunch -= 1;
           currentSimul += 1;
 
-          nextLaunch.sec = mainClock->sec + ((mainClock->nano + (parameters.launchInt * MILLION)) / BILLION);
-          nextLaunch.nano = (mainClock->nano + (parameters.launchInt * MILLION)) % BILLION;
-          
+          increment_clock(&launchClock, launch_interval_nano, 0);
+
           processTable[processIndex].occupied = 1;
           processTable[processIndex].pid = pid;
           processTable[processIndex].startSeconds = mainClock->sec;
           processTable[processIndex].startNano = mainClock->nano;
-          
+
           // check process table for next unoccupied
           processIndex = get_empty_process(processIndex, processTable, p_table_size);
           if (-1 == processIndex)
@@ -238,13 +238,6 @@ int main(int argc, char *const argv[])
           }
         }
       }
-    }
-  
-    // print status every half second
-    if (0 == (mainClock->nano % HALF_SEC_AP))
-    {
-      update_status(fd, processTable, mainClock, argv[0], p_table_size);
-      update_status(stdout, processTable, mainClock, argv[0], p_table_size);
     }
 
     // check if all processes have ended
@@ -275,19 +268,22 @@ int main(int argc, char *const argv[])
   // print_status(mainClock, argv[0]);
   // print_pcb(processTable, p_table_size);
 
-  if (-1 == shmdt(mainClock)) {
+  if (-1 == shmdt(mainClock))
+  {
     perror("shmdt failed to detach shared memory");
   }
-  
-  if (-1 == shmctl(shmid, IPC_RMID, NULL)) {
+
+  if (-1 == shmctl(shmid, IPC_RMID, NULL))
+  {
     perror("shmctl failed to remove id.");
   }
 
-  if (-1 == msgctl(msqid, IPC_RMID, NULL)) {
+  if (-1 == msgctl(msqid, IPC_RMID, NULL))
+  {
     perror("msgctl failed to remove message queue.");
   }
 
-  return 0;
+  return EXIT_SUCCESS;
 }
 
 // signal handler handler
@@ -321,8 +317,8 @@ static int setupitimer(void)
 
 void print_usage(const char *name)
 {
-  fprintf(stderr, "%s %s ", "usage:",name);
-  fprintf(stderr, "%s\n",  "[-h] [-n proc] [-s simul] [-t timeLimitForChildren] [-i intervalInMsToLaunchChildren] [-f logfile]");
+  fprintf(stderr, "%s %s ", "usage:", name);
+  fprintf(stderr, "%s\n", "[-h] [-n proc] [-s simul] [-t timeLimitForChildren] [-i intervalInMsToLaunchChildren] [-f logfile]");
   fprintf(stderr, "\t%s\n", "h -- help: prints help and usage information");
   fprintf(stderr, "\t%s\n", "n -- proc: the total number of processes to spawn valid values are 1 - 40.");
   fprintf(stderr, "\t%s\n", "s -- simul: the number of processes to run simultaneously valid values 1 - 10.");
@@ -366,7 +362,7 @@ int get_options(int argc, char *const argv[], char *cmd_options, Run_Options *pa
       // error check
       if ((0 >= proc_set) || (0 > params->proc) || (40 < params->proc))
       {
-        //fprintf(stderr, "-n proc - invalid parameter: %s\n", optarg);
+        // fprintf(stderr, "-n proc - invalid parameter: %s\n", optarg);
         proc_set = 0;
       }
       break;
@@ -377,7 +373,7 @@ int get_options(int argc, char *const argv[], char *cmd_options, Run_Options *pa
       // error check
       if ((0 >= simul_set) || (0 > params->simul) || (10 < params->simul))
       {
-        //fprintf(stderr, "-s simul - invalid parameter: %s\n", optarg);
+        // fprintf(stderr, "-s simul - invalid parameter: %s\n", optarg);
         simul_set = 0;
       }
       break;
@@ -388,7 +384,7 @@ int get_options(int argc, char *const argv[], char *cmd_options, Run_Options *pa
       // error check
       if ((0 >= limit_set) || (0 > params->limit) || (59 < params->limit))
       {
-        //fprintf(stderr, "-t timeLimitForChildren - invalid parameter: %s\n", optarg);
+        // fprintf(stderr, "-t timeLimitForChildren - invalid parameter: %s\n", optarg);
         limit_set = 0;
       }
       break;
@@ -408,8 +404,9 @@ int get_options(int argc, char *const argv[], char *cmd_options, Run_Options *pa
       break;
     case 'f':
       lfp_length = sscanf(optarg, "%s", params->logfile);
-      if (0 >= lfp_length) {
-        //printf("failed to set log file path: %s\n", optarg);
+      if (0 >= lfp_length)
+      {
+        // printf("failed to set log file path: %s\n", optarg);
         lfp_length = 0;
       }
       break;
@@ -425,7 +422,9 @@ int get_options(int argc, char *const argv[], char *cmd_options, Run_Options *pa
   if (iterval_set && simul_set && limit_set && proc_set && lfp_length)
   {
     return EXIT_SUCCESS;
-  } else {
+  }
+  else
+  {
     print_usage(argv[0]);
   }
   return EXIT_FAILURE;
@@ -458,7 +457,7 @@ int get_next_running_process(int currentIndex, PCB processTable[], int tableSize
   int open = -1;
   for (int x = 1; x <= tableSize + 1; x++)
   {
-    int i = (x + currentIndex) % tableSize; 
+    int i = (x + currentIndex) % tableSize;
     if (processTable[i].occupied == 1)
     {
       open = i;
@@ -484,13 +483,13 @@ int find_process_index(int pid, PCB *processTable, int tableSize)
 
 int log_send_message(FILE *fd, int id, int pid, SysClock p_time, char *name)
 {
-  int char_written = fprintf(fd, "%s: Sending message to worker %d PID %d at time %u:%llu\n", name, id, pid, p_time.sec, p_time.nano);
+  int char_written = fprintf(fd, "%s: Sending message to worker %d PID %d at time %u:%09llu\n", name, id, pid, p_time.sec, p_time.nano);
   return char_written;
 }
 
 int log_receive_message(FILE *fd, int id, int pid, SysClock p_time, char *name)
 {
-  int char_written = fprintf(fd, "%s: Receiving message from worker %d PID %d at time %u:%llu\n", name, id, pid, p_time.sec, p_time.nano);
+  int char_written = fprintf(fd, "%s: Receiving message from worker %d PID %d at time %u:%09llu\n", name, id, pid, p_time.sec, p_time.nano);
   return char_written;
 }
 
@@ -529,26 +528,27 @@ void log_termination_messages(FILE *fd, int id, int pid, char *name)
   log_termination(stdout, id, pid, name);
 }
 
-void print_pcb(FILE* fd, PCB table[], int tableSize)
+void print_pcb(FILE *fd, PCB table[], int tableSize)
 {
-  fprintf(fd,"Process Table:\n");
-  fprintf(fd,"| Entry | Occupied |    PID   |  StartS |    StartN    |\n");
+  fprintf(fd, "Process Table:\n");
+  fprintf(fd, "| Entry | Occupied |    PID   |  StartS |    StartN    |\n");
   for (int i = 0; i < tableSize; i++)
   {
-    fprintf(fd,"|%4d%3s|", i, " ");
-    fprintf(fd,"%5d%5s|", table[i].occupied, " ");
-    fprintf(fd,"%8d%2s|", table[i].pid, " ");
-    fprintf(fd,"%5u%4s|", table[i].startSeconds, " ");
-    fprintf(fd,"%12d%2s|\n", table[i].startNano, " ");
+    fprintf(fd, "|%4d%3s|", i, " ");
+    fprintf(fd, "%5d%5s|", table[i].occupied, " ");
+    fprintf(fd, "%8d%2s|", table[i].pid, " ");
+    fprintf(fd, "%5u%4s|", table[i].startSeconds, " ");
+    fprintf(fd, "   %09d%2s|\n", table[i].startNano, " ");
   }
 }
 
-void print_status(FILE* fd, SysClock *clock, char *name)
+void print_status(FILE *fd, SysClock clock, char *name)
 {
-  fprintf(fd, "%s PID: %d SysClockS: %u SysClockNano: %llu\n", name, getpid(), clock->sec, clock->nano);
+  fprintf(fd, "%s PID: %d SysClockS: %u SysClockNano: %09llu\n", name, getpid(), clock.sec, clock.nano);
 }
 
-void update_status(FILE* fd, PCB table[], SysClock *clock, char *name, int tableSize){
+void update_status(FILE *fd, PCB table[], SysClock clock, char *name, int tableSize)
+{
   print_status(fd, clock, name);
   print_pcb(fd, table, tableSize);
 }

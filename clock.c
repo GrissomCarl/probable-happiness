@@ -23,11 +23,13 @@ SysClock set_stop_time(SysClock start, SysClock run) {
   return stop;
 } 
 
-void increment_clock(SysClock *clock, const int INCREMENT, int num_proc){
-    // i am not sure if this should be handled here or in calling function
+void increment_clock(SysClock *clock, int increment, int num_proc){
+    // increment - number of nano seconds to increment clock by
+    // minimum clock increment 1 nano second
     if (0 >= num_proc) {num_proc = 1;}
+    if ((0 >= increment) || (increment < num_proc)) {increment = num_proc;}
     long unsigned past_nano = clock->nano;
-    clock->nano = ((past_nano += (INCREMENT / num_proc)) % BILLION);
+    clock->nano = ((past_nano += (increment / num_proc)) % BILLION);
     if (clock->nano < past_nano) { // clock rolled over 
       clock->sec += 1;
     }

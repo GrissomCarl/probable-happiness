@@ -10,10 +10,11 @@
 #ifndef CLOCK_H
 #define CLOCK_H
 
-#define HALF_SEC_AP 500000000ull
-#define SECOND_AP  1000000000ull
+#include <math.h>
+
+#define HALF_BILL 500000000ull
 #define BILLION    1000000000ull
-#define INC_CLOCK   250000000ul
+#define CLOCK_INC   250000000ul
 #define MILLION       1000000u
 
 typedef struct  {

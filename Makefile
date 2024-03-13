@@ -23,6 +23,9 @@ clock.o:	clock.c clock.h
 shared_mem.o:	shared_mem.c shared_mem.h
 	$(CC) $(CFLAGS) -c shared_mem.c
 
-.PHONY: clean
+.PHONY: clean clean_all
 clean: 
 	/bin/rm -f *.o user oss
+
+clean_all: 
+	/bin/rm -f *.o *.txt a.out user oss

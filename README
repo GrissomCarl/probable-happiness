@@ -1,13 +1,9 @@
-# CMP SCI 4760 Project 3 Carl Grissom 03/06/2024
+# CMP SCI 4760 Project  Carl Grissom
 
-The program appears to meet all project requirements. The program does some
-error checking on inputs, and a check for valid values is made. valid
-parameters are described in the usage, and can be seen below or with the -h
-option. Outside of limits on parameters the output of the process table has
-been modified for readability, example of "oss" output can be seen below. I did
-have one function a wrapper for the recvmsg function that received messages and
-returned the actual message in "shared_mem.c", it was commented out for latter
-consideration.
+The program does some error checking on inputs, and a check for valid values is
+made. Valid parameters are described in "usage", and can be seen below or with
+the -h option. Outside of limits on parameters the output of the process table
+has been modified for readability, example of "oss" output can be seen below.
 
 Use the included makefile and "make all" command to compile.
 
@@ -34,12 +30,11 @@ Example: $./oss -n3 -s1 -t2 -i800 -f logfile.txt
 
 After calling "oss" the program will set up message queues, log file, parse
 option, and initialize the first process. The first process will start at 0.
-0, the initial time and Process table will be printed. The program will
-then enter its main loop first incrementing the clock, check for a running
-child process communicate with child logging messages, check to see if
-additional process can be launched, if so a new child will be forked and
-executed. Program runs until all process have completed or 60 real world
-seconds have passed.
+0, the initial status will be printed. The program will then enter its main
+loop first incrementing the clock, check for a running child process,
+communicate with child logging messages, check to see if additional process
+can be launched, if so a new child will be forked and executed. Program runs
+until all process have completed or 60 real world seconds have passed.
 
 Example log file output:
 

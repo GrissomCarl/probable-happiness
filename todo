@@ -1,2 +1,33 @@
-BUG: print update sometimes missed when clock increment no longer evaluates properly (0 == clock.nano % HALF_SEC) 
+# todo
+
+modifications to user:
+
+add percentage chance to quit less than 0.01
+
+add percentage chance for IO less than 0.10
+
+set random seed to the pid
+
+oss will send time slice
+
+user will return amount of the time slice used
+positive if continuing, negative if terminating
+
+modifications to oss:
+
+add blocked queue
+
+increment system clock to move block process to
+blocked queue
+
+check blocked queue for unblocking processes
+track average wait time, avg cpu utilization,
+avg time a process waited in blocked queue,
+and idle cpu time, then report at end
+
+create naive multilevel feedback queue
+
+- 3 arrays 11 in length
+- blocked queue
+- time quantum 10ms, 20ms, 40ms
 

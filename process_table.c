@@ -1,0 +1,96 @@
+/*
+  Author:	Carl Grissom
+  Date:	03/13/2024
+  Filename:	process_table.c
+
+  Description:
+
+*/
+
+#include "process_table.h"
+
+void initialize_process_table(PCB *processTable, int p_table_size)
+{
+  for (int i = 0; i < p_table_size; i++)
+  {
+    processTable[i].occupied = 0;
+    processTable[i].pid = 0;
+    processTable[i].startSeconds = 0;
+    processTable[i].startNano = 0;
+  }
+}
+
+void add_process_to_table(PCB *processTable, int index, pid_t pid, SysClock time) {
+  processTable[index].occupied = 1;
+  processTable[index].pid = pid;
+  processTable[index].startSeconds = time.sec;
+  processTable[index].startNano = time.nano;
+}
+
+void remove_process_from_table(PCB *processTable, int index) {
+  processTable[index].occupied = 0;
+}
+
+void block_process_in_table(PCB *processTable, int index, pid_t pid, SysClock time) {
+  processTable[index].blocked = 1;
+  processTable[index].eventBlockedUntilSec = time.sec += 1;
+  processTable[index].eventBlockedUntilNano = time.nano;
+}
+
+void print_pcb(FILE *fd, PCB table[], int tableSize)
+{
+  fprintf(fd, "Process Table:\n");
+  fprintf(fd, "| Entry | Occupied |    PID   |  StartS |    StartN    |\n");
+  for (int i = 0; i < tableSize; i++)
+  {
+    fprintf(fd, "|%4d%3s|", i, " ");
+    fprintf(fd, "%5d%5s|", table[i].occupied, " ");
+    fprintf(fd, "%8d%2s|", table[i].pid, " ");
+    fprintf(fd, "%5u%4s|", table[i].startSeconds, " ");
+    fprintf(fd, "   %09d%2s|\n", table[i].startNano, " ");
+  }
+}
+
+int get_empty_process(int currentIndex, PCB *processTable, int tableSize)
+{
+  int open = -1;
+  for (int x = 0; x <= tableSize; x++)
+  {
+    int i = (x + currentIndex) % tableSize;
+    if (processTable[i].occupied == 0)
+    {
+      open = i;
+      break;
+    }
+  }
+  return open;
+}
+
+int get_next_running_process(int currentIndex, PCB processTable[], int tableSize)
+{
+  int open = -1;
+  for (int x = 1; x <= tableSize + 1; x++)
+  {
+    int i = (x + currentIndex) % tableSize;
+    if (processTable[i].occupied == 1)
+    {
+      open = i;
+      break;
+    }
+  }
+  return open;
+}
+
+int find_process_index(int pid, PCB *processTable, int tableSize)
+{
+  int found = -1;
+  for (int i = 0; i < tableSize; i++)
+  {
+    if (pid == processTable[i].pid)
+    {
+      found = i;
+      break;
+    }
+  }
+  return found;
+}

@@ -38,3 +38,8 @@ void set_clock(SysClock *clock, unsigned seconds, unsigned long nano)
   clock->sec = seconds;
   clock->nano = nano;
 }
+
+int compare_times(SysClock a, SysClock b) {
+  //return 1 if a is greater than or equal to b
+  return (((a.sec == b.sec) && (a.nano >= b.nano)) || (a.sec > b.sec)); 
+}

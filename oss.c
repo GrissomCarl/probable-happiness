@@ -121,10 +121,6 @@ int main(int argc, char *const argv[])
   {
     // update process table after launch
     add_process_to_table(processTable, processIndex, pid, *mainClock);
-    /* processTable[processIndex].occupied = 1;
-    processTable[processIndex].pid = pid;
-    processTable[processIndex].startSeconds = mainClock->sec;
-    processTable[processIndex].startNano = mainClock->nano; */
 
     // update control variables
     currentSimul += 1;     // now have running child
@@ -142,8 +138,9 @@ int main(int argc, char *const argv[])
   update_status(stdout, processTable, statusClock, argv[0], p_table_size);
   increment_time(&statusClock, HALF_BILL, 0);
   long unsigned prev_nano;
+
   // main loop
-  while (RUN)
+  while (1)
   {
     prev_nano = mainClock->nano;
 
@@ -222,10 +219,6 @@ int main(int argc, char *const argv[])
 
           increment_time(&launchClock, launch_interval_nano, 0);
           add_process_to_table(processTable,processIndex,pid, *mainClock);
-          /* processTable[processIndex].occupied = 1;
-          processTable[processIndex].pid = pid;
-          processTable[processIndex].startSeconds = mainClock->sec;
-          processTable[processIndex].startNano = mainClock->nano; */
 
           // check process table for next unoccupied
           processIndex = get_empty_process(processIndex, processTable, p_table_size);
@@ -248,7 +241,7 @@ int main(int argc, char *const argv[])
   } // end while (RUN)
 
   // check if signal ended looped
-  if (0 == RUN)
+  if (1 == interrupted)
   {
     // sighandler ended loop send SIGTERM to children
     for (int i = 0; i < p_table_size; i++)
@@ -425,57 +418,6 @@ int get_options(int argc, char *const argv[], char *cmd_options, Run_Options *pa
   return EXIT_FAILURE;
 }
 
-unsigned get_random(int min, unsigned max)
-{
-  // returns a random number between min and max
-  unsigned randValue = rand();
-  return ((randValue % max) + min);
-}
-
-int get_empty_process(int currentIndex, PCB *processTable, int tableSize)
-{
-  int open = -1;
-  for (int x = 0; x <= tableSize; x++)
-  {
-    int i = (x + currentIndex) % tableSize;
-    if (processTable[i].occupied == 0)
-    {
-      open = i;
-      break;
-    }
-  }
-  return open;
-}
-
-int get_next_running_process(int currentIndex, PCB processTable[], int tableSize)
-{
-  int open = -1;
-  for (int x = 1; x <= tableSize + 1; x++)
-  {
-    int i = (x + currentIndex) % tableSize;
-    if (processTable[i].occupied == 1)
-    {
-      open = i;
-      break;
-    }
-  }
-  return open;
-}
-
-int find_process_index(int pid, PCB *processTable, int tableSize)
-{
-  int found = -1;
-  for (int i = 0; i < tableSize; i++)
-  {
-    if (pid == processTable[i].pid)
-    {
-      found = i;
-      break;
-    }
-  }
-  return found;
-}
-
 int log_send_message(FILE *fd, int id, int pid, SysClock p_time, char *name)
 {
   int char_written = fprintf(fd, "%s: Sending message to worker %d PID %d at time %u:%09llu\n", name, id, pid, p_time.sec, p_time.nano);
@@ -492,17 +434,6 @@ int log_termination(FILE *fd, int id, int pid, char *name)
 {
   int char_written = fprintf(fd, "%s: Worker %d PID %d planning to terminate.\n", name, id, pid);
   return char_written;
-}
-
-void initialize_process_table(PCB *processTable, int p_table_size)
-{
-  for (int i = 0; i < p_table_size; i++)
-  {
-    processTable[i].occupied = 0;
-    processTable[i].pid = 0;
-    processTable[i].startSeconds = 0;
-    processTable[i].startNano = 0;
-  }
 }
 
 void log_send_messages(FILE *fd, int id, int pid, SysClock clock, char *name)
@@ -523,20 +454,6 @@ void log_termination_messages(FILE *fd, int id, int pid, char *name)
   log_termination(stdout, id, pid, name);
 }
 
-void print_pcb(FILE *fd, PCB table[], int tableSize)
-{
-  fprintf(fd, "Process Table:\n");
-  fprintf(fd, "| Entry | Occupied |    PID   |  StartS |    StartN    |\n");
-  for (int i = 0; i < tableSize; i++)
-  {
-    fprintf(fd, "|%4d%3s|", i, " ");
-    fprintf(fd, "%5d%5s|", table[i].occupied, " ");
-    fprintf(fd, "%8d%2s|", table[i].pid, " ");
-    fprintf(fd, "%5u%4s|", table[i].startSeconds, " ");
-    fprintf(fd, "   %09d%2s|\n", table[i].startNano, " ");
-  }
-}
-
 void print_status(FILE *fd, SysClock clock, char *name)
 {
   fprintf(fd, "%s PID: %d SysClockS: %u SysClockNano: %09llu\n", name, getpid(), clock.sec, clock.nano);
@@ -548,19 +465,3 @@ void update_status(FILE *fd, PCB table[], SysClock clock, char *name, int tableS
   print_pcb(fd, table, tableSize);
 }
 
-void add_process_to_table(PCB *processTable, int index, pid_t pid, SysClock time) {
-  processTable[index].occupied = 1;
-  processTable[index].pid = pid;
-  processTable[index].startSeconds = time.sec;
-  processTable[index].startNano = time.nano;
-}
-
-void remove_process_from_table(PCB *processTable, int index) {
-  processTable[index].occupied = 0;
-}
-
-void block_process_in_table(PCB *processTable, int index, pid_t pid, SysClock time) {
-  processTable[index].blocked = 1;
-  processTable[index].eventBlockedUntilSec = time.sec += 1;
-  processTable[index].eventBlockedUntilNano = time.nano;
-}

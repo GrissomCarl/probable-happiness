@@ -48,5 +48,6 @@ void log_termination_messages(FILE *fd, int id, int pid, char *name);
 
 void print_status(FILE* fd, SysClock clock, char *name);
 void update_status(FILE* fd, PCB table[], SysClock clock, char *name, int tableSize);
+void print_status_update_on_time(FILE *fd, PCB processTable[], SysClock mainClock, char *name, int p_table_size);
 
 #endif

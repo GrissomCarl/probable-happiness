@@ -3,7 +3,10 @@
   Date:	03/16/2024
   Filename:	main.h
 
-  Description:
+  Description: main function declarations for support functions 
+  for project 4. oss.* has been separated as it seemed, as some
+  functions groups belonged in their own files, and the size of 
+  the file was becoming difficult to work with.  
 
 */
 

@@ -191,3 +191,25 @@ void update_status(FILE *fd, PCB table[], SysClock clock, char *name, int tableS
   print_pcb(fd, table, tableSize);
 }
 
+void print_status_update_on_time(FILE *fd, PCB processTable[], SysClock mainClock, char *name, int p_table_size){
+  static SysClock statusClock = {0};
+  static prev_nano = 0;
+    // print status every half second
+    if (prev_nano > mainClock.nano)
+    { // time to status print X:0
+      update_status(fd, processTable, statusClock, name, p_table_size);
+      update_status(stdout, processTable, statusClock, name, p_table_size);
+      increment_time(&statusClock, HALF_BILL, 0);
+    }
+    else if ((HALF_BILL > prev_nano) && (mainClock.nano >= HALF_BILL))
+    { // time to status print X:500000000
+      update_status(fd, processTable, statusClock, name, p_table_size);
+      update_status(stdout, processTable, statusClock, name, p_table_size);
+      increment_time(&statusClock, HALF_BILL, 0);
+    }
+    else
+    { // do nothing
+      ;
+    }
+    prev_nano = mainClock.nano;
+}

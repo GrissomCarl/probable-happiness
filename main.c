@@ -7,7 +7,10 @@
 
 
 
-  Description:
+  Description: main driver for project 4 "oss". 
+  oss.* has been separated into multiple files as it seemed, as some
+  functions groups belonged in their own files, and the size of the 
+  file was becoming difficult to work with.
 
 */
 
@@ -32,7 +35,7 @@ int main(int argc, char *const argv[])
   char nano[50] = "0";
 
   int p_table_size = 20;
-
+  int spinTimeNano = MILLION;
   // create
   char *msq_file = "msq_queue.txt";
   system("touch msq_queue.txt");
@@ -129,31 +132,13 @@ int main(int argc, char *const argv[])
   // main loop
   while (1)
   {
-    prev_nano = mainClock->nano;
 
-    increment_time(mainClock, CLOCK_INC, 0);
-
-    // print status every half second
-    if (prev_nano > mainClock->nano)
-    { // time to status print X:0
-      update_status(fd, processTable, statusClock, argv[0], p_table_size);
-      update_status(stdout, processTable, statusClock, argv[0], p_table_size);
-      increment_time(&statusClock, HALF_BILL, 0);
-    }
-    else if ((HALF_BILL > prev_nano) && (mainClock->nano >= HALF_BILL))
-    { // time to status print X:500000000
-      update_status(fd, processTable, statusClock, argv[0], p_table_size);
-      update_status(stdout, processTable, statusClock, argv[0], p_table_size);
-      increment_time(&statusClock, HALF_BILL, 0);
-    }
-    else
-    { // do nothing
-      ;
-    }
-
-
-    // calculate next child
     running_index = get_next_running_process(processTable, running_index, p_table_size);
+    
+    increment_time(mainClock, CLOCK_INC, 0);
+    print_status_update_on_time(fd, processTable, *mainClock, argv[0], p_table_size);
+
+    int processTimeNano;
     if (-1 < running_index)
     {
       // log sending message
@@ -161,18 +146,25 @@ int main(int argc, char *const argv[])
 
       // send message to child
       snd_buffer.mtype = processTable[running_index].pid;
-      snd_buffer.message = 0;
+      snd_buffer.message = 10 * MILLION;
       send_message(msqid, &snd_buffer);
 
       // receive message to child
       int rcv = msgrcv(msqid, &rcv_buffer, sizeof(Msg_Buffer), getpid(), 0);
 
       // log receiving message
-      log_receive_messages(fd, running_index, processTable[running_index].pid, *mainClock, argv[0]);
-
-      // if terminating
-      if (1 == rcv_buffer.message)
+      if (rcv_buffer.message > 0)
       {
+        increment_time(mainClock, rcv_buffer.message, 0);        
+        log_receive_messages(fd, running_index, processTable[running_index].pid, *mainClock, argv[0]);
+      } else
+      { // terminating
+        if (0 == rcv_buffer.message){
+          increment_time(mainClock, spinTime, 0);
+        } else {
+          increment_time(mainClock, -(rcv_buffer.message));
+        }
+        log_receive_messages(fd, running_index, processTable[running_index].pid, *mainClock, argv[0]);
         log_termination_messages(fd, running_index, processTable[running_index].pid, argv[0]);
         // wait for termination
         wait(0);
@@ -180,7 +172,13 @@ int main(int argc, char *const argv[])
         remove_process_from_table(processTable, running_index);
         //processTable[running_index].occupied = 0;
         currentSimul -= 1;
+        
+
       }
+    } else {
+      // spin once
+      increment_time(mainClock, spinTimeNano, 0);
+      print_status_update_on_time(fd, processTable, *mainClock, argv[0], p_table_size);
     }
 
     // fork new process if possible
@@ -215,6 +213,8 @@ int main(int argc, char *const argv[])
             break;
           }
         }
+        increment_time(mainClock, dispatchTimeNano, 0);
+        print_status_update_on_time(fd, processTable, *mainClock, argv[0], p_table_size);
       }
     }
 
@@ -289,3 +289,4 @@ static int setupitimer(void)
   value.it_value = value.it_interval;
   return (setitimer(ITIMER_PROF, &value, NULL));
 }
+

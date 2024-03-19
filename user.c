@@ -21,11 +21,15 @@ volatile int RUN = 1;
 int main(int argc, char const *argv[])
 {
 
-  SysClock runTime;
-  SysClock startTime;
-  SysClock stopTime;
+  SysClock runTime = {0};
+  SysClock startTime = {0};
+  SysClock stopTime = {0};
+  SysClock currentTime = {0};
+  SysClock endOfTimeSlice = {0};
+  
   srand(getpid());
-  char * fp = "msq_queue.txt";
+  
+  
   // set up interrupt signals
   if (-1 == setupinterrupt())
   {
@@ -49,6 +53,7 @@ int main(int argc, char const *argv[])
   SysClock *sysClock = (SysClock *)(shmat(shmid, 0, 0));
 
   // set up message queue
+  char *fp = "msq_queue.txt";
   key_t key = get_message_queue_key(fp);
   if (EXIT_FAILURE == key)
   {
@@ -60,56 +65,77 @@ int main(int argc, char const *argv[])
     return EXIT_FAILURE;
   }
 
-  SysClock currentTime;
   int iteration = 0;
   Msg_Buffer snd_buffer;
   Msg_Buffer rcv_buffer;
-  
+
   // get first message from parent
   int rcv = msgrcv(msqid, &rcv_buffer, sizeof(Msg_Buffer), getpid(), 0);
   currentTime = copy_clock(sysClock);
-  stopTime = set_stop_time(runTime, currentTime);
-  
+  stopTime = add_time(runTime, currentTime);
+  endOfTimeSlice = add_nano_seconds(currentTime, rcv_buffer.message);
+  int maxTimeSlice = rcv_buffer.message;
   print_status(currentTime, stopTime);
   printf("--just starting\n");
 
-  // send parent reply
-  snd_buffer.mtype = getppid();
-  snd_buffer.message = time_used(rcv_buffer.message);
-  send_message(msqid, &snd_buffer);
-
+  int iNeedToGoToBed = 0;
   // loop checking clock in shm
   while (RUN)
   {
-    int rcv = msgrcv(msqid, &rcv_buffer, sizeof(Msg_Buffer), getpid(), 0);
-    
-    currentTime = copy_clock(sysClock);
-    print_status(currentTime, stopTime);
-    
-    
-    if (compare_times(currentTime, stopTime))
-    { // current time is equal to or past stop time
-      printf("--terminating after sending message back to oss after %d\n", iteration);
-      // send message
-      RUN = 0;
-      // send 1 ms back as message
-      snd_buffer.message = -1;
-    } else {
-      int timeUsed = time_used(rcv_buffer.message);
-      if (0 > timeUsed){
-        printf("--terminating after sending message back to oss after %d\n", iteration);
-        RUN = 0;
-      } else if (rcv_buffer.message > timeUsed) 
-      {
-        printf("--blocked process is waiting for IO\n");  
-      } else {
-        printf("--%d iterations have passed since starting\n", iteration);
-      }
-      snd_buffer.message = timeUsed;
+    // What should we do
+    // Check if it is past bed time
+    if (a_greaterThanEqual_b(currentTime, stopTime)){
+      // it is past bed time send back 0
+      RUN = 0;  
+      snd_buffer.message = 0;
+      printf("--terminating after sending message back to oss after %d iterations\n", iteration);
+      send_message(msqid, &snd_buffer);
+      break;  
+    } 
+    // not bedtime yet
+    // do we need to go to bed before the time slice ends
+    if (a_greaterThanEqual_b(endOfTimeSlice, stopTime)){
+      // it be past our bed time before a full time slice
+      iNeedToGoToBed = 1;
+      maxTimeSlice = time_diff_nano(currentTime, stopTime);
     }
-
+    // are we self terminating
+    if (i_am_terminating()) {
+      // return random -1 - max runtime
+      snd_buffer.message = -(get_random(1, maxTimeSlice));
+      RUN = 0;
+      printf("--terminating after sending message back to oss after %d iterations\n", iteration);
+      send_message(msqid, &snd_buffer);
+      break;
+    }
+    // are we being interrupted
+    if (i_am_blocked()) {
+      // return random 1 - max runtime
+      printf("--blocked process is waiting for IO\n");
+      snd_buffer.message = (get_random(1, maxTimeSlice));
+    } else {
+      // we ran for max time slice
+      if (iNeedToGoToBed) {
+        RUN = 0;
+        snd_buffer.message = -(maxTimeSlice);
+      } else {
+        // used full time slice from oss
+        snd_buffer.message = rcv_buffer.message;
+      }
+    }
+    if (iteration){
+      printf("--%d iterations have passed since starting\n", iteration);
+    }
+    // send reply to parent
     send_message(msqid, &snd_buffer);
     iteration += 1;
+
+    // wait for parent to send message
+    rcv = msgrcv(msqid, &rcv_buffer, sizeof(Msg_Buffer), getpid(), 0);
+    currentTime = copy_clock(sysClock);
+    endOfTimeSlice = add_nano_seconds(currentTime, rcv_buffer.message);
+    maxTimeSlice = rcv_buffer.message;
+    print_status(currentTime, stopTime);
   }
 
   if (-1 == shmdt(sysClock))
@@ -172,32 +198,31 @@ static int setupinterrupt(void)
   return (sigemptyset(&act.sa_mask) || sigaction(SIGTERM, &act, NULL));
 }
 
-int i_am_terminating(){
+int i_am_terminating()
+{
   int terminating = 0;
-  int probability = get_random(0,100);
-  if (probability < chance_to_term) {
+  int chance_to_term = 5;
+  int probability = get_random(0, 1000);
+  if (probability < chance_to_term)
+  {
     terminating = 1;
   }
   return terminating;
 }
 
-int i_am_blocked(){
+int i_am_blocked()
+{
   int blocking = 0;
-  int probability = get_random(0,100);
-  if (probability < chance_to_term) {
+  int chance_to_term = 4;
+  int probability = get_random(0, 100);
+  if (probability < chance_to_term)
+  {
     blocking = 1;
   }
   return blocking;
 }
 
-int time_used(int timeSlice){
-  int timeUsed = 0;
-  if (i_am_terminating()){
-    timeUsed = -(get_random(min_run, timeSlice-1));
-  }else if (i_am_blocked()) {
-    timeUsed = get_random(min_run, timeSlice-1);
-  } else {
-    timeUsed = timeSlice;
-  } 
-  return timeUsed;
+int time_used(int timeSlice)
+{
+  return get_random(100, timeSlice - 1);
 }

@@ -24,8 +24,12 @@ typedef struct  {
 
 
 SysClock copy_clock(SysClock * sysClock);
-SysClock set_stop_time(SysClock start, SysClock run);
+SysClock add_time(SysClock start, SysClock run);
+SysClock add_nano_seconds(SysClock time, int nano);
+
 void set_clock(SysClock *clock, unsigned seconds, unsigned long nano);
 void increment_time(SysClock *sysClock, unsigned nano_inc, unsigned sec_inc);
-int compare_times(SysClock a, SysClock b);
+int a_greaterThanEqual_b(SysClock a, SysClock b);
+int time_diff_nano(SysClock a, SysClock b);
+
 #endif

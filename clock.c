@@ -16,7 +16,7 @@ SysClock copy_clock(SysClock * clock) {
   return time;
 }
 
-SysClock set_stop_time(SysClock start, SysClock run) {
+SysClock add_time(SysClock start, SysClock run) {
   SysClock stop;
   stop.nano = (start.nano + run.nano) % BILLION;
   stop.sec = (start.sec + run.sec) + ((start.nano + run.nano) / BILLION);
@@ -39,7 +39,24 @@ void set_clock(SysClock *clock, unsigned seconds, unsigned long nano)
   clock->nano = nano;
 }
 
-int compare_times(SysClock a, SysClock b) {
+int a_greaterThanEqual_b(SysClock a, SysClock b) {
   //return 1 if a is greater than or equal to b
   return (((a.sec == b.sec) && (a.nano >= b.nano)) || (a.sec > b.sec)); 
+}
+
+int time_diff_nano(SysClock a, SysClock b){
+  int sec = a.sec - b.sec;
+  int nano = a.nano - b.nano;
+  if (0 > sec) {
+    sec *= -1;
+  }
+  if (0 > nano) {
+    nano *= -1;
+  } 
+  return ((sec * BILLION) + nano);
+}
+
+SysClock add_nano_seconds(SysClock time, int nano){
+  increment_time(&time, nano, 0);
+  return time;
 }

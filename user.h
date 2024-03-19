@@ -23,9 +23,6 @@
 #include "clock.h"
 #include "random_num.h"
 
-#define chance_to_term 1
-#define chance_to_block 10
-
 int min_run = 1;
 
 void print_status(SysClock time, SysClock term);

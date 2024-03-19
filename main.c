@@ -43,6 +43,9 @@ int main(int argc, char *const argv[])
   // set random seed to clock time
   srand((unsigned)time(NULL));
 
+  int spinTime = MILLION;
+  int dispatchTimeNano = MILLION;
+
   // set up interrupt signals
   if (EXIT_FAILURE == setupinterrupt())
   {
@@ -160,9 +163,9 @@ int main(int argc, char *const argv[])
       } else
       { // terminating
         if (0 == rcv_buffer.message){
-          increment_time(mainClock, spinTime, 0);
+          increment_time(mainClock, spinTimeNano, 0);
         } else {
-          increment_time(mainClock, -(rcv_buffer.message));
+          increment_time(mainClock, -(rcv_buffer.message), 0);
         }
         log_receive_messages(fd, running_index, processTable[running_index].pid, *mainClock, argv[0]);
         log_termination_messages(fd, running_index, processTable[running_index].pid, argv[0]);

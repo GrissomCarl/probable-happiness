@@ -1,33 +1,23 @@
-# todo
+# TODO: Project 4
 
-modifications to user:
+## TODO: user
 
-add percentage chance to quit less than 0.01
+[ ] add percentage chance to quit less than 0.01
 
-add percentage chance for IO less than 0.10
+[ ] add percentage chance for IO less than 0.10
 
-set random seed to the pid
+[ ] set random seed to the pid
 
-oss will send time slice
+[ ] determine runtime
 
-user will return amount of the time slice used
-positive if continuing, negative if terminating
+[ ] return run time
 
-modifications to oss:
+## TODO: oss
 
-add blocked queue
+[ ] implement naive multi level feedback queue
 
-increment system clock to move block process to
-blocked queue
+[ ] implement blocked queue
 
-check blocked queue for unblocking processes
-track average wait time, avg cpu utilization,
-avg time a process waited in blocked queue,
-and idle cpu time, then report at end
+[ ] function that moves processes between arrays
 
-create naive multilevel feedback queue
-
-- 3 arrays 11 in length
-- blocked queue
-- time quantum 10ms, 20ms, 40ms
-
+[ ] time quantum 10ms, 20ms, 40ms

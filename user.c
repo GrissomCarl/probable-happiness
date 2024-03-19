@@ -24,6 +24,7 @@ int main(int argc, char const *argv[])
   SysClock runTime;
   SysClock startTime;
   SysClock stopTime;
+  srand(getpid());
   char * fp = "msq_queue.txt";
   // set up interrupt signals
   if (-1 == setupinterrupt())
@@ -68,12 +69,13 @@ int main(int argc, char const *argv[])
   int rcv = msgrcv(msqid, &rcv_buffer, sizeof(Msg_Buffer), getpid(), 0);
   currentTime = copy_clock(sysClock);
   stopTime = set_stop_time(runTime, currentTime);
+  
   print_status(currentTime, stopTime);
   printf("--just starting\n");
 
   // send parent reply
   snd_buffer.mtype = getppid();
-  snd_buffer.message = 5;
+  snd_buffer.message = time_used(rcv_buffer.message);
   send_message(msqid, &snd_buffer);
 
   // loop checking clock in shm
@@ -84,19 +86,26 @@ int main(int argc, char const *argv[])
     currentTime = copy_clock(sysClock);
     print_status(currentTime, stopTime);
     
-    if (((currentTime.sec == stopTime.sec) &&
-              (currentTime.nano >= stopTime.nano)) ||
-             (currentTime.sec > stopTime.sec))
-    {
+    
+    if (compare_times(currentTime, stopTime))
+    { // current time is equal to or past stop time
       printf("--terminating after sending message back to oss after %d\n", iteration);
       // send message
-      snd_buffer.message = 1;
       RUN = 0;
-    }
-    else
-    {
-      printf("--%d iterations have passed since starting\n", iteration);
-      snd_buffer.message = 2;
+      // send 1 ms back as message
+      snd_buffer.message = -1;
+    } else {
+      int timeUsed = time_used(rcv_buffer.message);
+      if (0 > timeUsed){
+        printf("--terminating after sending message back to oss after %d\n", iteration);
+        RUN = 0;
+      } else if (rcv_buffer.message > timeUsed) 
+      {
+        printf("--blocked process is waiting for IO\n");  
+      } else {
+        printf("--%d iterations have passed since starting\n", iteration);
+      }
+      snd_buffer.message = timeUsed;
     }
 
     send_message(msqid, &snd_buffer);
@@ -161,4 +170,34 @@ static int setupinterrupt(void)
   act.sa_handler = myhandler;
   act.sa_flags = 0;
   return (sigemptyset(&act.sa_mask) || sigaction(SIGTERM, &act, NULL));
+}
+
+int i_am_terminating(){
+  int terminating = 0;
+  int probability = get_random(0,100);
+  if (probability < chance_to_term) {
+    terminating = 1;
+  }
+  return terminating;
+}
+
+int i_am_blocked(){
+  int blocking = 0;
+  int probability = get_random(0,100);
+  if (probability < chance_to_term) {
+    blocking = 1;
+  }
+  return blocking;
+}
+
+int time_used(int timeSlice){
+  int timeUsed = 0;
+  if (i_am_terminating()){
+    timeUsed = -(get_random(min_run, timeSlice-1));
+  }else if (i_am_blocked()) {
+    timeUsed = get_random(min_run, timeSlice-1);
+  } else {
+    timeUsed = timeSlice;
+  } 
+  return timeUsed;
 }

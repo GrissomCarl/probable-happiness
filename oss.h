@@ -10,25 +10,19 @@
 #ifndef OSS_H
 #define OSS_H
 
-#include <errno.h>
+//#include <errno.h>
 #include <getopt.h>
-#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/ipc.h>
 #include <sys/shm.h>
-#include <sys/time.h>
 #include <sys/types.h>
-#include <sys/wait.h>
 #include <unistd.h>
 
 #include "clock.h"
 #include "shared_mem.h"
 #include "process_table.h"
 
-int interrupted = 0; // set to 1 if the program times out or catches SIGINT
-const int RunT = 60; // timer interval
-char *cmd_options = "hn:s:t:i:f:";
 
 typedef struct
 {
@@ -39,9 +33,6 @@ typedef struct
   char logfile[101];
 } Run_Options;
 
-static void myhandler(int s);
-static int setupinterrupt(void);
-static int setupitimer(void);
 
 int assign_parameter(char *s, int *set);
 int get_options(int argc, char *const argv[], char *cmd_options, Run_Options *params);

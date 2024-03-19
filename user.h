@@ -21,10 +21,20 @@
 
 #include "shared_mem.h"
 #include "clock.h"
+#include "random_num.h"
+
+#define chance_to_term 1
+#define chance_to_block 10
+
+int min_run = 1;
 
 void print_status(SysClock time, SysClock term);
 int get_command_args(int argc, char const *argv[], SysClock *clock);
 static void myhandler(int s);
 static int setupinterrupt(void);
+
+int i_am_terminating();
+int i_am_blocked();
+int time_used(int timeSlice);
 
 #endif

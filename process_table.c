@@ -51,7 +51,7 @@ void print_pcb(FILE *fd, PCB table[], int tableSize)
   }
 }
 
-int get_empty_process(int currentIndex, PCB *processTable, int tableSize)
+int get_empty_process(PCB *processTable, int currentIndex, int tableSize)
 {
   int open = -1;
   for (int x = 0; x <= tableSize; x++)
@@ -66,7 +66,7 @@ int get_empty_process(int currentIndex, PCB *processTable, int tableSize)
   return open;
 }
 
-int get_next_running_process(int currentIndex, PCB processTable[], int tableSize)
+int get_next_running_process(PCB *processTable, int currentIndex, int tableSize)
 {
   int open = -1;
   for (int x = 1; x <= tableSize + 1; x++)
@@ -81,7 +81,7 @@ int get_next_running_process(int currentIndex, PCB processTable[], int tableSize
   return open;
 }
 
-int find_process_index(int pid, PCB *processTable, int tableSize)
+int find_process_index(PCB *processTable, int pid, int tableSize)
 {
   int found = -1;
   for (int i = 0; i < tableSize; i++)

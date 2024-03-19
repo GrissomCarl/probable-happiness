@@ -13,7 +13,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-const int p_table_size = 20;
+#include "clock.h"
+
+
 
 typedef struct {
   int occupied;     // true or false
@@ -29,6 +31,7 @@ void initialize_process_table(PCB *processTable, int p_table_size);
 void add_process_to_table(PCB *processTable, int index, pid_t pid, SysClock time);
 void remove_process_from_table(PCB *processTable, int index);
 void block_process_in_table(PCB *processTable, int index, pid_t pid, SysClock time);
+void print_pcb(FILE *fd, PCB table[], int tableSize);
 int get_empty_process(PCB *processTable, int currentIndex, int tableSize);
 int get_next_running_process(PCB *processTable, int currentIndex, int tableSize);
 int find_process_index(PCB *processTable, int pid, int tableSize);

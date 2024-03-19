@@ -14,8 +14,8 @@
 #ifndef RANDOM_NUM_H
 #define RANDOM_NUM_H
 
-#include <time.h>
-
+#include <stdlib.h>
+#include <sys/time.h>
 
 unsigned get_random(int min, unsigned max);
 

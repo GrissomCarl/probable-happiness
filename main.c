@@ -7,9 +7,9 @@
 
 
 
-  Description: main driver for project 4 "oss". 
+  Description: main driver for project 4 "oss".
   oss.* has been separated into multiple files as it seemed, as some
-  functions groups belonged in their own files, and the size of the 
+  functions groups belonged in their own files, and the size of the
   file was becoming difficult to work with.
 
 */
@@ -98,7 +98,7 @@ int main(int argc, char *const argv[])
   PCB processTable[p_table_size];
   initialize_process_table(processTable, p_table_size);
   childrenToLaunch = parameters.proc;
-  unsigned launch_interval_nano = parameters.launchInt*MILLION;
+  unsigned launch_interval_nano = parameters.launchInt * MILLION;
   // create initial process
   sprintf(seconds, "%u", (int)get_random(1, parameters.limit));
   sprintf(nano, "%u", get_random(0, BILLION));
@@ -137,7 +137,7 @@ int main(int argc, char *const argv[])
   {
 
     running_index = get_next_running_process(processTable, running_index, p_table_size);
-    
+
     increment_time(mainClock, CLOCK_INC, 0);
     print_status_update_on_time(fd, processTable, *mainClock, argv[0], p_table_size);
 
@@ -158,13 +158,17 @@ int main(int argc, char *const argv[])
       // log receiving message
       if (rcv_buffer.message > 0)
       {
-        increment_time(mainClock, rcv_buffer.message, 0);        
+        increment_time(mainClock, rcv_buffer.message, 0);
         log_receive_messages(fd, running_index, processTable[running_index].pid, *mainClock, argv[0]);
-      } else
+      }
+      else
       { // terminating
-        if (0 == rcv_buffer.message){
+        if (0 == rcv_buffer.message)
+        {
           increment_time(mainClock, spinTimeNano, 0);
-        } else {
+        }
+        else
+        {
           increment_time(mainClock, -(rcv_buffer.message), 0);
         }
         log_receive_messages(fd, running_index, processTable[running_index].pid, *mainClock, argv[0]);
@@ -173,12 +177,12 @@ int main(int argc, char *const argv[])
         wait(0);
         // update proccess table
         remove_process_from_table(processTable, running_index);
-        //processTable[running_index].occupied = 0;
+        // processTable[running_index].occupied = 0;
         currentSimul -= 1;
-        
-
       }
-    } else {
+    }
+    else
+    {
       // spin once
       increment_time(mainClock, spinTimeNano, 0);
       print_status_update_on_time(fd, processTable, *mainClock, argv[0], p_table_size);
@@ -187,9 +191,7 @@ int main(int argc, char *const argv[])
     // fork new process if possible
     if ((currentSimul < parameters.simul) && childrenToLaunch)
     {
-      if ((launchClock.sec < mainClock->sec) ||
-          (launchClock.sec == mainClock->sec &&
-           launchClock.nano <= mainClock->nano))
+      if (a_greaterThanEqual_b(launchClock, &mainClock))
       {
         sprintf(seconds, "%u", (int)get_random(1, parameters.limit));
         sprintf(nano, "%u", get_random(0, BILLION));
@@ -206,7 +208,7 @@ int main(int argc, char *const argv[])
           currentSimul += 1;
 
           increment_time(&launchClock, launch_interval_nano, 0);
-          add_process_to_table(processTable,processIndex,pid, *mainClock);
+          add_process_to_table(processTable, processIndex, pid, *mainClock);
 
           // check process table for next unoccupied
           processIndex = get_empty_process(processTable, processIndex, p_table_size);
@@ -241,7 +243,7 @@ int main(int argc, char *const argv[])
         kill(processTable[i].pid, SIGTERM);
         waitpid(processTable[i].pid, NULL, 0);
         remove_process_from_table(processTable, i);
-        //processTable[i].occupied = 0;
+        // processTable[i].occupied = 0;
       }
     }
   }
@@ -292,4 +294,3 @@ static int setupitimer(void)
   value.it_value = value.it_interval;
   return (setitimer(ITIMER_PROF, &value, NULL));
 }
-

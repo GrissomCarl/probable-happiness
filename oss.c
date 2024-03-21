@@ -192,7 +192,7 @@ void update_status(FILE *fd, PCB table[], SysClock clock, char *name, int tableS
 }
 
 void print_status_update_on_time(FILE *fd, PCB processTable[], SysClock mainClock, char *name, int p_table_size){
-  static SysClock statusClock = {0};
+  static SysClock statusClock = {0,HALF_BILL};
   static int prev_nano = 0;
     // print status every half second
     if (prev_nano > mainClock.nano)

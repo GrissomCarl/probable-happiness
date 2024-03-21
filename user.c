@@ -26,10 +26,9 @@ int main(int argc, char const *argv[])
   SysClock stopTime = {0};
   SysClock currentTime = {0};
   SysClock endOfTimeSlice = {0};
-  
+
   srand(getpid());
-  
-  
+
   // set up interrupt signals
   if (-1 == setupinterrupt())
   {
@@ -68,74 +67,87 @@ int main(int argc, char const *argv[])
   int iteration = 0;
   Msg_Buffer snd_buffer;
   Msg_Buffer rcv_buffer;
-
-  // get first message from parent
-  int rcv = msgrcv(msqid, &rcv_buffer, sizeof(Msg_Buffer), getpid(), 0);
-  currentTime = copy_clock(sysClock);
-  stopTime = add_time(runTime, currentTime);
-  endOfTimeSlice = add_nano_seconds(currentTime, rcv_buffer.message);
-  int maxTimeSlice = rcv_buffer.message;
-  print_status(currentTime, stopTime);
-  printf("--just starting\n");
-
+  snd_buffer.mtype = getppid();
   int iNeedToGoToBed = 0;
+
   // loop checking clock in shm
   while (RUN)
   {
+
+    // get message from parent
+    int rcv = msgrcv(msqid, &rcv_buffer, sizeof(Msg_Buffer), getpid(), 0);
+    // get current time and set stop time
+    currentTime = copy_clock(sysClock);
+
+    if (0 == iteration)
+    { // initial iteration set stop time
+      stopTime = add_time(runTime, currentTime);
+
+      print_status(currentTime, stopTime);
+      printf("--just starting\n");
+    }
+    else
+    {
+      print_status(currentTime, stopTime);
+    }
+
     // What should we do
     // Check if it is past bed time
-    if (a_greaterThanEqual_b(currentTime, stopTime)){
+    if (a_greaterThanEqual_b(currentTime, stopTime))
+    {
       // it is past bed time send back 0
-      RUN = 0;  
+      RUN = 0;
       snd_buffer.message = 0;
       printf("--terminating after sending message back to oss after %d iterations\n", iteration);
       send_message(msqid, &snd_buffer);
-      break;  
-    } 
+      break;
+    }
     // not bedtime yet
+    // set time time slice ends and length of time slice
+    int maxTimeSlice = rcv_buffer.message;
+    endOfTimeSlice = add_nano_seconds(currentTime, maxTimeSlice);
     // do we need to go to bed before the time slice ends
-    if (a_greaterThanEqual_b(endOfTimeSlice, stopTime)){
+    if (a_greaterThanEqual_b(endOfTimeSlice, stopTime))
+    {
       // it be past our bed time before a full time slice
       iNeedToGoToBed = 1;
-      maxTimeSlice = time_diff_nano(currentTime, stopTime);
+      int timeUsedNano = time_diff_nano(currentTime, stopTime);
+      printf("--terminating after sending message back to oss after %d iterations\n", iteration);
+      RUN = 0;
+      snd_buffer.message = -(timeUsedNano);
+      send_message(msqid, &snd_buffer);
+      break;
     }
+    // not bed time yet; what will we do with our time slice
     // are we self terminating
-    if (i_am_terminating()) {
-      // return random -1 - max runtime
+    if (i_am_terminating())
+    {
+      // return random -(1 - max runtime)
       snd_buffer.message = -(get_random(1, maxTimeSlice));
       RUN = 0;
       printf("--terminating after sending message back to oss after %d iterations\n", iteration);
       send_message(msqid, &snd_buffer);
       break;
-    }
-    // are we being interrupted
-    if (i_am_blocked()) {
+    } // not self terminating
+    else if (i_am_blocked())
+    { // are we being interrupted
       // return random 1 - max runtime
       printf("--blocked process is waiting for IO\n");
       snd_buffer.message = (get_random(1, maxTimeSlice));
-    } else {
+      send_message(msqid, &snd_buffer);
+    }
+    else
+    {
       // we ran for max time slice
-      if (iNeedToGoToBed) {
-        RUN = 0;
-        snd_buffer.message = -(maxTimeSlice);
-      } else {
-        // used full time slice from oss
-        snd_buffer.message = rcv_buffer.message;
+      snd_buffer.message = rcv_buffer.message;
+      send_message(msqid, &snd_buffer);
+      if (iteration)
+      {
+        printf("--%d iterations have passed since starting\n", iteration);
       }
     }
-    if (iteration){
-      printf("--%d iterations have passed since starting\n", iteration);
-    }
-    // send reply to parent
-    send_message(msqid, &snd_buffer);
+    // iteration complete increment iteration
     iteration += 1;
-
-    // wait for parent to send message
-    rcv = msgrcv(msqid, &rcv_buffer, sizeof(Msg_Buffer), getpid(), 0);
-    currentTime = copy_clock(sysClock);
-    endOfTimeSlice = add_nano_seconds(currentTime, rcv_buffer.message);
-    maxTimeSlice = rcv_buffer.message;
-    print_status(currentTime, stopTime);
   }
 
   if (-1 == shmdt(sysClock))
@@ -150,8 +162,8 @@ void print_status(SysClock time, SysClock term)
 {
 
   printf("WORKER PID: %d PPID: %d ", getpid(), getppid());
-  printf("SysClockS: %u SysClockNano: %llu ", time.sec, time.nano);
-  printf("TermTimeS: %u TermTimeNano: %llu\n", term.sec, term.nano);
+  printf("SysClockS: %u SysClockNano: %09llu ", time.sec, time.nano);
+  printf("TermTimeS: %u TermTimeNano: %09llu\n", term.sec, term.nano);
 }
 
 int get_command_args(int argc, char const *argv[], SysClock *clock)

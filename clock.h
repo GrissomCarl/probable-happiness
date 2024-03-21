@@ -12,9 +12,9 @@
 
 #include <math.h>
 
-#define HALF_BILL 500000000ull
-#define BILLION    1000000000ull
-#define CLOCK_INC   250000000ul
+#define HALF_BILL   500000000u
+#define BILLION    1000000000u
+#define CLOCK_INC    10000000u
 #define MILLION       1000000u
 
 typedef struct  {

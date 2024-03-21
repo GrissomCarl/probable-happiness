@@ -19,6 +19,8 @@
 #include <signal.h>
 #include <sys/time.h>
 #include <sys/wait.h>
+#include <stdlib.h>
+#include <stdio.h>
 #include <time.h>
 
 #include "oss.h"

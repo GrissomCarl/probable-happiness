@@ -21,3 +21,7 @@
 [ ] function that moves processes between arrays
 
 [ ] time quantum 10ms, 20ms, 40ms
+
+## TODO: clock
+
+-[x] void add_nano_seconds(SysClock, int) 

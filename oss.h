@@ -23,7 +23,6 @@
 #include "shared_mem.h"
 #include "process_table.h"
 
-
 typedef struct
 {
   unsigned proc;
@@ -42,12 +41,12 @@ int log_send_message(FILE *fd, int id, int pid, SysClock p_time, char *name);
 int log_receive_message(FILE *fd, int id, int pid, SysClock p_time, char *name);
 int log_termination(FILE *fd, int id, int pid, char *name);
 
-void log_send_messages(FILE *fd, int id, int pid, SysClock clock, char *name);
-void log_receive_messages(FILE *fd, int id, int pid, SysClock clock, char *name);
-void log_termination_messages(FILE *fd, int id, int pid, char *name);
+int log_send_messages(FILE *fd, int id, int pid, SysClock clock, char *name);
+int log_receive_messages(FILE *fd, int id, int pid, SysClock clock, char *name);
+int log_termination_messages(FILE *fd, int id, int pid, char *name);
 
-void print_status(FILE* fd, SysClock clock, char *name);
-void update_status(FILE* fd, PCB table[], SysClock clock, char *name, int tableSize);
-void print_status_update_on_time(FILE *fd, PCB processTable[], SysClock mainClock, char *name, int p_table_size);
+int print_status(FILE* fd, SysClock clock, char *name);
+int update_status(FILE* fd, PCB table[], SysClock clock, char *name, int tableSize);
+int print_status_update_on_time(FILE *fd, PCB processTable[], SysClock mainClock, char *name, int p_table_size);
 
 #endif

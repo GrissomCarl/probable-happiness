@@ -1,5 +1,10 @@
 # TODO: Project 4
 
+Should we reduce the the number of current simultaneous processes when one
+is blocked, and possibly launch a new process following rules. With the
+blocked process leaving the blocked queue after a the 1000 ms wait and
+enter the MLFQ again following the rules for a new process
+
 ## TODO: user
 
 [ ] add percentage chance to quit less than 0.01
@@ -22,6 +27,14 @@
 
 [ ] time quantum 10ms, 20ms, 40ms
 
+[ ] logging avg time in blocked queue
+
+[ ] logging avg process wait time
+
+[ ] logging avg CPU utilization
+
+[ ] logging CPU idle time
+
 ## TODO: clock
 
--[x] void add_nano_seconds(SysClock, int) 
+-[x] void add_nano_seconds(SysClock, int)

@@ -28,7 +28,6 @@
 
 #include "oss.h"
 
-
 void print_usage(const char *name)
 {
   fprintf(stderr, "%s %s ", "usage:", name);
@@ -146,70 +145,89 @@ int get_options(int argc, char *const argv[], char *cmd_options, Run_Options *pa
 
 int log_send_message(FILE *fd, int id, int pid, SysClock p_time, char *name)
 {
-  int char_written = fprintf(fd, "%s: Sending message to worker %d PID %d at time %u:%09llu\n", name, id, pid, p_time.sec, p_time.nano);
-  return char_written;
+  fprintf(fd, "%s: Sending message to worker %d PID %d at time %u:%09llu\n", name, id, pid, p_time.sec, p_time.nano);
+
+  return 1;
 }
 
 int log_receive_message(FILE *fd, int id, int pid, SysClock p_time, char *name)
 {
-  int char_written = fprintf(fd, "%s: Receiving message from worker %d PID %d at time %u:%09llu\n", name, id, pid, p_time.sec, p_time.nano);
-  return char_written;
+  fprintf(fd, "%s: Receiving message from worker %d PID %d at time %u:%09llu\n", name, id, pid, p_time.sec, p_time.nano);
+
+  return 1;
 }
 
 int log_termination(FILE *fd, int id, int pid, char *name)
 {
-  int char_written = fprintf(fd, "%s: Worker %d PID %d planning to terminate.\n", name, id, pid);
-  return char_written;
+  fprintf(fd, "%s: Worker %d PID %d planning to terminate.\n", name, id, pid);
+  return 1;
 }
 
-void log_send_messages(FILE *fd, int id, int pid, SysClock clock, char *name)
+int log_send_messages(FILE *fd, int id, int pid, SysClock clock, char *name)
 {
-  log_send_message(fd, id, pid, clock, name);
+  int linesPrinted;
+  linesPrinted = log_send_message(fd, id, pid, clock, name);
   log_send_message(stdout, id, pid, clock, name);
+
+  return linesPrinted;
 }
 
-void log_receive_messages(FILE *fd, int id, int pid, SysClock clock, char *name)
+int log_receive_messages(FILE *fd, int id, int pid, SysClock clock, char *name)
 {
-  log_receive_message(fd, id, pid, clock, name);
+  int linesPrinted;
+  linesPrinted = log_receive_message(fd, id, pid, clock, name);
   log_receive_message(stdout, id, pid, clock, name);
+  
+  return linesPrinted;
 }
 
-void log_termination_messages(FILE *fd, int id, int pid, char *name)
+int log_termination_messages(FILE *fd, int id, int pid, char *name)
 {
-  log_termination(fd, id, pid, name);
+  int linesPrinted = 0;
+  linesPrinted =  log_termination(fd, id, pid, name);
   log_termination(stdout, id, pid, name);
+
+  return linesPrinted;
 }
 
-void print_status(FILE *fd, SysClock clock, char *name)
+int print_status(FILE *fd, SysClock clock, char *name)
 {
-  fprintf(fd, "%s PID: %d SysClockS: %u SysClockNano: %09llu\n", name, getpid(), clock.sec, clock.nano);
+  int linesPrinted = 0;
+  linesPrinted = fprintf(fd, "%s PID: %d SysClockS: %u SysClockNano: %09llu\n", name, getpid(), clock.sec, clock.nano);
+  
+  return linesPrinted;
 }
 
-void update_status(FILE *fd, PCB table[], SysClock clock, char *name, int tableSize)
+int update_status(FILE *fd, PCB table[], SysClock clock, char *name, int tableSize)
 {
-  print_status(fd, clock, name);
-  print_pcb(fd, table, tableSize);
+  int linesPrinted = 0;
+  linesPrinted += print_status(fd, clock, name);
+  linesPrinted += print_pcb(fd, table, tableSize);
+  return linesPrinted;
 }
 
-void print_status_update_on_time(FILE *fd, PCB processTable[], SysClock mainClock, char *name, int p_table_size){
-  static SysClock statusClock = {0,HALF_BILL};
+int print_status_update_on_time(FILE *fd, PCB processTable[], SysClock mainClock, char *name, int p_table_size)
+{
+  static SysClock statusClock = {0, HALF_BILL};
   static int prev_nano = 0;
-    // print status every half second
-    if (prev_nano > mainClock.nano)
-    { // time to status print X:0
-      update_status(fd, processTable, statusClock, name, p_table_size);
-      update_status(stdout, processTable, statusClock, name, p_table_size);
-      increment_time(&statusClock, HALF_BILL, 0);
-    }
-    else if ((HALF_BILL > prev_nano) && (mainClock.nano >= HALF_BILL))
-    { // time to status print X:500000000
-      update_status(fd, processTable, statusClock, name, p_table_size);
-      update_status(stdout, processTable, statusClock, name, p_table_size);
-      increment_time(&statusClock, HALF_BILL, 0);
-    }
-    else
-    { // do nothing
-      ;
-    }
-    prev_nano = mainClock.nano;
+  int linesPrinted = 0;
+  // print status every half second
+  if (prev_nano > mainClock.nano)
+  { // time to status print X:0
+    linesPrinted = update_status(fd, processTable, statusClock, name, p_table_size);
+    update_status(stdout, processTable, statusClock, name, p_table_size);
+    increment_time(&statusClock, HALF_BILL, 0);
+  }
+  else if ((HALF_BILL > prev_nano) && (mainClock.nano >= HALF_BILL))
+  { // time to status print X:500000000
+    linesPrinted = update_status(fd, processTable, statusClock, name, p_table_size);
+    update_status(stdout, processTable, statusClock, name, p_table_size);
+    increment_time(&statusClock, HALF_BILL, 0);
+  }
+  else
+  { // do nothing
+    ;
+  }
+  prev_nano = mainClock.nano;
+  return linesPrinted;
 }

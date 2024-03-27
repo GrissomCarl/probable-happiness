@@ -35,6 +35,10 @@ enter the MLFQ again following the rules for a new process
 
 [ ] logging CPU idle time
 
-## TODO: clock
+create mlfq queue
+function to add to mlfq queue
+function to remove from mlfq queue
 
--[x] void add_nano_seconds(SysClock, int)
+select from blocked queue if there is one and it can move toi the running queue
+
+review code it is a mess

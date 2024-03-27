@@ -13,10 +13,13 @@ void initialize_process_table(PCB *processTable, int p_table_size)
 {
   for (int i = 0; i < p_table_size; i++)
   {
-    processTable[i].occupied = 0;
     processTable[i].pid = 0;
+    processTable[i].occupied = 0;
+    processTable[i].blocked = 0;
     processTable[i].startSeconds = 0;
     processTable[i].startNano = 0;
+    processTable[i].eventBlockedUntilSec = 0;
+    processTable[i].eventBlockedUntilNano = 0;
   }
 }
 
@@ -70,17 +73,17 @@ int get_empty_process(PCB *processTable, int currentIndex, int tableSize)
 
 int get_next_running_process(PCB *processTable, int currentIndex, int tableSize)
 {
-  int open = -1;
+  int runable = -1;
   for (int x = 1; x <= tableSize + 1; x++)
   {
     int i = (x + currentIndex) % tableSize;
-    if (processTable[i].occupied == 1)
+    if (processTable[i].occupied == 1 && processTable[i].blocked == 0)
     {
-      open = i;
+      runable = i;
       break;
     }
   }
-  return open;
+  return runable;
 }
 
 int find_process_index(PCB *processTable, int pid, int tableSize)

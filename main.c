@@ -18,12 +18,9 @@
 
 int main(int argc, char *const argv[])
 {
-  int msqid;
-  int shmid;
+
   Run_Options parameters;
-  key_t msqkey;
-  Msg_Buffer snd_buffer;
-  Msg_Buffer rcv_buffer;
+
   FILE *fd;
   unsigned childrenToLaunch;
   SysClock launchClock = {0};
@@ -54,7 +51,8 @@ int main(int argc, char *const argv[])
   system("touch msq_queue.txt");
 
   // set random seed to clock time
-  srand((unsigned)time(NULL));
+  srand(1);
+  // srand((unsigned)time(NULL));
 
   int spinTimeNano = MILLION;
   int newProcessTimeNano = MILLION;
@@ -80,12 +78,21 @@ int main(int argc, char *const argv[])
     return EXIT_FAILURE;
   }
 
+  // shared memory variables
+  int shmid;
+
   // create shared memory
   if (-1 == (shmid = create_shm(SHMKEY, sizeof(SysClock))))
   {
     printf("Failed to create shared memory\n");
     return EXIT_FAILURE;
   }
+
+  // message queue variables
+  int msqid;
+  key_t msqkey;
+  Msg_Buffer snd_buffer;
+  Msg_Buffer rcv_buffer;
 
   // get message queue key
   if (-1 == (msqkey = get_message_queue_key(msq_file)))
@@ -106,47 +113,85 @@ int main(int argc, char *const argv[])
 
   // initialize clock
   set_clock(mainClock, 0, 0);
+
+  int blockedProcess = 0;
   // create process table
-  int processIndex = 0;
-  int running_index = 0;
   PCB processTable[p_table_size];
   initialize_process_table(processTable, p_table_size);
+
+  int processIndex = 0;
+  int running_index = 0;
+  int childrenCompleted = 0;
   childrenToLaunch = parameters.proc;
+
   unsigned launch_interval_nano = parameters.launchInt * MILLION;
-  // create initial process
-  sprintf(seconds, "%u", (int)get_random(1, parameters.limit));
-  sprintf(nano, "%u", get_random(0, BILLION));
-  user_args[1] = seconds;
-  user_args[2] = nano;
-
-  pid_t pid = fork();
-  if (0 == pid)
-  { // launch initial process
-    execlp(user_args[0], user_args[0], user_args[1], user_args[2], NULL);
-  }
-  else
-  {
-    // update process table after launch
-    add_process_to_table(processTable, processIndex, pid, *mainClock);
-
-    // update control variables
-    currentSimul += 1;     // now have running child
-    childrenToLaunch -= 1; // launched a child
-    processIndex = 1;      // next empty process
-
-    // update next launch
-    increment_time(&launchClock, launch_interval_nano, 0);
-  }
-
-  SysClock statusClock = {0};
-  // print initial status and proccess table
+  pid_t pid;
   fd = fopen(parameters.logfile, "w+");
-  totalLinesPrinted += update_status(fd, processTable, *mainClock, argv[0], p_table_size);
-  update_status(stdout, processTable, *mainClock, argv[0], p_table_size);
 
+  SysClock unblockTime = {0};
   // main loop
   while (1)
   {
+    //  if process in block queue
+    if ((currentSimul < parameters.simul) && blockedProcess)
+    { //  can blocked process unblock
+      if (a_greaterThanEqual_b(*mainClock, unblockTime))
+      {
+        //  add blocked process to: mlfq
+
+        //  update: process table blocked: 0 running: 1
+        // find process index
+        int b_pid = blockedQueue[blockedQueueHead]->pid;
+        int blockedProcessIndex = find_process_index(processTable, b_pid, p_table_size);
+        blockedQueue[blockedQueueHead] = NULL;
+        blockedQueueHead = (blockedQueueHead + 1) % blockedTableSize;
+        processTable[blockedProcessIndex].blocked = 0;
+        if (blockedQueueHead == blockedQueueTail)
+        {
+          blockedProcess = 0;
+        } else {
+          set_clock(&unblockTime, blockedQueue[blockedQueueHead]->eventBlockedUntilSec, blockedQueue[blockedQueueHead]->eventBlockedUntilNano);
+        }
+
+        //  update var: dispatch timer:increment(unblock time)
+        //  update var: wait timer: increment(time process was in blocked queue)
+
+        //  update var: current running process
+        currentSimul += 1;
+      }
+    }
+    // check if we can launch a new process
+    if ((currentSimul < parameters.simul) && childrenToLaunch)
+    { // check the launch interval
+      if (a_greaterThanEqual_b(*mainClock, launchClock))
+      { // create new process
+        sprintf(seconds, "%u", (int)get_random(0, parameters.limit));
+        sprintf(nano, "%u", get_random(0, BILLION));
+        user_args[1] = seconds;
+        user_args[2] = nano;
+        pid = fork();
+        if (0 == pid)
+        {
+          execlp(user_args[0], user_args[0], user_args[1], user_args[2], NULL);
+        }
+        else
+        {
+          childrenToLaunch -= 1;
+          currentSimul += 1;
+          increment_time(&launchClock, launch_interval_nano, 0);
+          add_process_to_table(processTable, processIndex, pid, *mainClock);
+          // check process table for next unoccupied
+          processIndex = get_empty_process(processTable, processIndex, p_table_size);
+          if (-1 == processIndex)
+          {
+            fprintf(stderr, "%s\n", "process table is full exiting...");
+            break;
+          }
+        }
+        increment_time(mainClock, newProcessTimeNano, 0);
+        totalLinesPrinted = print_status_update_on_time(fd, processTable, *mainClock, argv[0], p_table_size);
+      }
+    }
 
     running_index = get_next_running_process(processTable, running_index, p_table_size);
     increment_time(mainClock, dispatchTimeNano, 0);
@@ -182,16 +227,21 @@ int main(int argc, char *const argv[])
         totalLinesPrinted = log_receive_messages(fd, running_index, processTable[running_index].pid, *mainClock, argv[0]);
 
         // process was blocked move to blocked queue
-        blockedQueue[blockedQueueHead] = &processTable[running_index];
-        blockedQueueTail += 1;
+        blockedQueue[blockedQueueTail] = &processTable[running_index];
+        blockedQueueTail = (blockedQueueTail + 1) % blockedTableSize;
 
         // update the process table
         processTable[running_index].blocked = 1;
         processTable[running_index].eventBlockedUntilNano = mainClock->nano;
         processTable[running_index].eventBlockedUntilSec = mainClock->sec + 1;
 
+        if (blockedProcess == 0){
+          set_clock(&unblockTime, blockedQueue[blockedQueueHead]->eventBlockedUntilSec, blockedQueue[blockedQueueHead]->eventBlockedUntilNano);
+          blockedProcess = 1;
+        } 
         // process is block reduce currently running processes
         currentSimul -= 1;
+        
       }
       else
       { // process is terminating
@@ -210,63 +260,27 @@ int main(int argc, char *const argv[])
         // finish termination of process
         totalLinesPrinted = log_receive_messages(fd, running_index, processTable[running_index].pid, *mainClock, argv[0]);
         totalLinesPrinted = log_termination_messages(fd, running_index, processTable[running_index].pid, argv[0]);
-        
+
         // wait for termination
         wait(0);
-        
+
         // update proccess table
         remove_process_from_table(processTable, running_index);
-        
+
         processesCompleted += 1;
         currentSimul -= 1;
-
       }
     }
     else
-    {
+    { // no running processes
       // spin once
       increment_time(mainClock, spinTimeNano, 0);
       increment_time(&spinTime, spinTimeNano, 0);
       totalLinesPrinted = print_status_update_on_time(fd, processTable, *mainClock, argv[0], p_table_size);
     }
 
-    // fork new process if possible
-    if ((currentSimul < parameters.simul) && childrenToLaunch)
-    {
-      if (a_greaterThanEqual_b(*mainClock, launchClock))
-      {
-        sprintf(seconds, "%u", (int)get_random(0, parameters.limit));
-        sprintf(nano, "%u", get_random(0, BILLION));
-        user_args[1] = seconds;
-        user_args[2] = nano;
-        pid = fork();
-        if (0 == pid)
-        {
-          execlp(user_args[0], user_args[0], user_args[1], user_args[2], NULL);
-        }
-        else
-        {
-          childrenToLaunch -= 1;
-          currentSimul += 1;
-
-          increment_time(&launchClock, launch_interval_nano, 0);
-          add_process_to_table(processTable, processIndex, pid, *mainClock);
-
-          // check process table for next unoccupied
-          processIndex = get_empty_process(processTable, processIndex, p_table_size);
-          if (-1 == processIndex)
-          {
-            fprintf(stderr, "%s\n", "process table is full exiting...");
-            break;
-          }
-        }
-        increment_time(mainClock, newProcessTimeNano, 0);
-        totalLinesPrinted = print_status_update_on_time(fd, processTable, *mainClock, argv[0], p_table_size);
-      }
-    }
-
     // check if all processes have ended
-    if (0 == currentSimul && 0 == childrenToLaunch)
+    if (processesCompleted == parameters.proc)
     {
       // all processes completed exit loop
       break;
@@ -289,6 +303,8 @@ int main(int argc, char *const argv[])
       }
     }
   }
+
+  fclose(fd);
 
   if (-1 == shmdt(mainClock))
   {

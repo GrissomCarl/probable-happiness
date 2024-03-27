@@ -27,7 +27,8 @@ int main(int argc, char const *argv[])
   SysClock currentTime = {0};
   SysClock endOfTimeSlice = {0};
 
-  srand(getpid());
+  srand(3);
+  //srand(getpid());
 
   // set up interrupt signals
   if (-1 == setupinterrupt())

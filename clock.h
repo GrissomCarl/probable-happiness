@@ -18,8 +18,8 @@
 #define MILLION       1000000u
 
 typedef struct  {
-  unsigned int sec;
-  unsigned long long nano;
+  unsigned sec;
+  unsigned nano;
 } SysClock;
 
 

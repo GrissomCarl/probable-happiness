@@ -56,7 +56,9 @@ int time_diff_nano(SysClock a, SysClock b){
   return ((sec * BILLION) + nano);
 }
 
-SysClock add_nano_seconds(SysClock time, int nano){
-  increment_time(&time, nano, 0);
+SysClock add_nano_seconds(SysClock time, int totalNano){
+  int sec = totalNano / BILLION;
+  int nano = totalNano % BILLION;
+  increment_time(&time, nano, sec);
   return time;
 }

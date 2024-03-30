@@ -5,40 +5,36 @@ is blocked, and possibly launch a new process following rules. With the
 blocked process leaving the blocked queue after a the 1000 ms wait and
 enter the MLFQ again following the rules for a new process
 
+
+
 ## TODO: user
 
-[ ] add percentage chance to quit less than 0.01
+[x] add percentage chance to quit less than 0.01
 
-[ ] add percentage chance for IO less than 0.10
+[x] add percentage chance for IO less than 0.10
 
-[ ] set random seed to the pid
+[x] set random seed to the pid
 
-[ ] determine runtime
+[x] determine runtime
 
-[ ] return run time
+[x] return run time
 
 ## TODO: oss
 
 [ ] implement naive multi level feedback queue
 
-[ ] implement blocked queue
+[x] implement blocked queue
 
 [ ] function that moves processes between arrays
 
 [ ] time quantum 10ms, 20ms, 40ms
 
-[ ] logging avg time in blocked queue
+[x] logging avg time in blocked queue
 
-[ ] logging avg process wait time
+[x] logging avg process wait time
 
-[ ] logging avg CPU utilization
+[x] logging avg CPU utilization
 
-[ ] logging CPU idle time
-
-create mlfq queue
-function to add to mlfq queue
-function to remove from mlfq queue
-
-select from blocked queue if there is one and it can move toi the running queue
+[x] logging CPU idle time
 
 review code it is a mess

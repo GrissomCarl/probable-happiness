@@ -163,8 +163,8 @@ void print_status(SysClock time, SysClock term)
 {
 
   printf("WORKER PID: %d PPID: %d ", getpid(), getppid());
-  printf("SysClockS: %u SysClockNano: %09llu ", time.sec, time.nano);
-  printf("TermTimeS: %u TermTimeNano: %09llu\n", term.sec, term.nano);
+  printf("SysClockS: %u SysClockNano: %09u ", time.sec, time.nano);
+  printf("TermTimeS: %u TermTimeNano: %09u\n", term.sec, term.nano);
 }
 
 int get_command_args(int argc, char const *argv[], SysClock *clock)
@@ -180,13 +180,13 @@ int get_command_args(int argc, char const *argv[], SysClock *clock)
 
   if (!(sscanf(argv[1], "%u", &clock->sec)))
   {
-    fprintf(stderr, "%s", "failed to stop seconds\n");
+    fprintf(stderr, "%s", "failed to read stop seconds\n");
     return EXIT_FAILURE;
   }
 
-  if (!(sscanf(argv[2], "%lld", &clock->nano)))
+  if (!(sscanf(argv[2], "%u", &clock->nano)))
   {
-    fprintf(stderr, "%s", "failed to stop nanoseconds\n");
+    fprintf(stderr, "%s", "failed to read stop nanoseconds\n");
     return EXIT_FAILURE;
   }
 

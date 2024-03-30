@@ -20,11 +20,11 @@
 #include <sys/time.h>
 #include <sys/wait.h>
 #include <stdlib.h>
-#include <stdio.h>
 #include <time.h>
 
 #include "oss.h"
 #include "random_num.h"
+#include "log_messages.h"
 
 int interrupted = 0; // set to 1 if the program times out or catches SIGINT
 const int RunT = 60; // timer interval

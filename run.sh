@@ -1,3 +1,3 @@
 #!/bin/bash
 
-./oss -n2 -s1 -t1 -i100 -f log.txt
+./oss -n15 -s5 -t10 -i200 -f log.txt

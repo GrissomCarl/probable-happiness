@@ -1,8 +1,8 @@
 CC = gcc
 CFLAGS = -g3
 
-all:	shared_mem.o clock.o user.o oss.o process_table.o random_num.o main.o
-	$(CC) $(CFLAGS) -o oss main.o oss.o clock.o shared_mem.o process_table.o random_num.o
+all:	shared_mem.o clock.o user.o oss.o process_table.o random_num.o main.o log_messages.o
+	$(CC) $(CFLAGS) -o oss main.o oss.o clock.o shared_mem.o process_table.o random_num.o log_messages.o
 	$(CC) $(CFLAGS) -o user user.o clock.o shared_mem.o random_num.o
 
 oss:	oss.o shared_mem.o clock.o process_table.o
@@ -16,6 +16,9 @@ main.o: main.c main.h oss.h random_num.h
 
 user.o:	user.c user.h clock.h shared_mem.h random_num.h
 	$(CC) $(CFLAGS) -c user.c 
+
+log_messages.o: log_messages.c log_messages.h process_table.h clock.h
+	$(CC) $(CFLAGS) -c log_messages.c
 
 oss.o:	oss.c oss.h clock.h shared_mem.h random_num.h process_table.h
 	$(CC) $(CFLAGS) -c oss.c 
@@ -32,6 +35,11 @@ shared_mem.o:	shared_mem.c shared_mem.h
 random_num.o: random_num.c random_num.h
 	$(CC) $(CFLAGS) -c random_num.c
 
-.PHONY: clean
+.PHONY: clean testLog
+
+log_test: log_test.c log_messages.o process_table.o clock.o
+	$(CC) $(CFLAGS) -c log_test.c
+	$(CC) $(CFLAGS) -o log_test log_test.o log_messages.o process_table.o clock.o
+
 clean: 
 	/bin/rm -f *.o user oss

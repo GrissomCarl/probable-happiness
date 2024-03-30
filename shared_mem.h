@@ -14,6 +14,7 @@
 #include <stdlib.h>
 #include <sys/shm.h>
 #include <sys/msg.h>
+#include <sys/ipc.h>
 #include <unistd.h>
 
 #define SHMKEY 100145

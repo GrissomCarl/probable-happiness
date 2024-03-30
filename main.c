@@ -25,7 +25,6 @@ int main(int argc, char *const argv[])
   unsigned childrenToLaunch;
   SysClock launchClock = {0};
   int currentSimul = 0;
-  int totalLinesPrinted = 0;
   int processesCompleted = 0;
   // exec arg array and parameter buffers
   char *user_args[3];
@@ -56,7 +55,8 @@ int main(int argc, char *const argv[])
 
   int spinTimeNano = MILLION;
   int newProcessTimeNano = MILLION;
-  int dispatchTimeNano = CLOCK_INC;
+  int dispatchTimeNano = MILLION;
+  int unblockTimeNano = MILLION;
 
   // set up interrupt signals
   if (EXIT_FAILURE == setupinterrupt())
@@ -133,10 +133,11 @@ int main(int argc, char *const argv[])
   while (1)
   {
     //  if process in block queue
-    if ((currentSimul < parameters.simul) && blockedProcess)
+    if (blockedProcess && (currentSimul < parameters.simul))
     { //  can blocked process unblock
       if (a_greaterThanEqual_b(*mainClock, unblockTime))
       {
+        
         //  add blocked process to: mlfq
 
         //  update: process table blocked: 0 running: 1
@@ -149,15 +150,30 @@ int main(int argc, char *const argv[])
         if (blockedQueueHead == blockedQueueTail)
         {
           blockedProcess = 0;
-        } else {
+        }
+        else
+        {
           set_clock(&unblockTime, blockedQueue[blockedQueueHead]->eventBlockedUntilSec, blockedQueue[blockedQueueHead]->eventBlockedUntilNano);
         }
 
         //  update var: dispatch timer:increment(unblock time)
+        increment_time(mainClock, unblockTimeNano, 0);
+        print_status_update_on_time(fd, processTable, *mainClock, argv[0], p_table_size);
         //  update var: wait timer: increment(time process was in blocked queue)
+        unsigned waitSeconds = (mainClock->sec - (processTable[blockedProcessIndex].eventBlockedUntilSec - 1));
+        unsigned waitNano = (mainClock->nano - processTable[blockedProcessIndex].eventBlockedUntilNano);
+        if (0 > waitNano)
+        {
+          waitNano = -waitNano;
+        }
+        
+        increment_time(&waitTime, waitNano, waitSeconds);
 
         //  update var: current running process
         currentSimul += 1;
+        
+        // TODO: log unblock message
+        log
       }
     }
     // check if we can launch a new process
@@ -189,19 +205,26 @@ int main(int argc, char *const argv[])
           }
         }
         increment_time(mainClock, newProcessTimeNano, 0);
-        totalLinesPrinted = print_status_update_on_time(fd, processTable, *mainClock, argv[0], p_table_size);
+        print_status_update_on_time(fd, processTable, *mainClock, argv[0], p_table_size);
+        increment_time(&dispatchTime, newProcessTimeNano, 0);  
+
+        // TODO: log new process creation
       }
     }
 
     running_index = get_next_running_process(processTable, running_index, p_table_size);
     increment_time(mainClock, dispatchTimeNano, 0);
-    totalLinesPrinted = print_status_update_on_time(fd, processTable, *mainClock, argv[0], p_table_size);
+    print_status_update_on_time(fd, processTable, *mainClock, argv[0], p_table_size);
+    increment_time(&dispatchTime, dispatchTimeNano, 0);
 
     int processTimeNano;
     if (-1 < running_index)
     {
+      // TODO: log process being dispatched
+      // TODO: log dispatch time
+      
       // log sending message
-      totalLinesPrinted = log_send_messages(fd, running_index, processTable[running_index].pid, *mainClock, argv[0]);
+      log_send_messages(fd, running_index, processTable[running_index].pid, *mainClock, argv[0]);
 
       // send message to child
       snd_buffer.mtype = processTable[running_index].pid;
@@ -210,21 +233,29 @@ int main(int argc, char *const argv[])
 
       // receive message to child
       int rcv = msgrcv(msqid, &rcv_buffer, sizeof(Msg_Buffer), getpid(), 0);
-
+      int processTimeUsed = rcv_buffer.message;
       // log receiving message
-      if (rcv_buffer.message == snd_buffer.message)
+      if (processTimeUsed == snd_buffer.message)
       { // increment timers and log message
-        increment_time(mainClock, rcv_buffer.message, 0);
-        increment_time(&processRunTime, rcv_buffer.message, 0);
-        totalLinesPrinted = log_receive_messages(fd, running_index, processTable[running_index].pid, *mainClock, argv[0]);
+        increment_time(mainClock, processTimeUsed, 0);
+        log_receive_messages(fd, running_index, processTable[running_index].pid, *mainClock, argv[0]);
+        
+        increment_time(&processRunTime, processTimeUsed, 0);
+
         // used entire time slice will need to move to next level
         // not implemented
+
+        // TODO: log used entire time quantum 
+      
       }
       else if (rcv_buffer.message > 0)
       { // increment timers and log message
-        increment_time(mainClock, rcv_buffer.message, 0);
-        increment_time(&processRunTime, rcv_buffer.message, 0);
-        totalLinesPrinted = log_receive_messages(fd, running_index, processTable[running_index].pid, *mainClock, argv[0]);
+        processTimeUsed = rcv_buffer.message;
+
+        increment_time(mainClock, processTimeUsed, 0);
+        log_receive_messages(fd, running_index, processTable[running_index].pid, *mainClock, argv[0]);
+
+        increment_time(&processRunTime, processTimeUsed, 0);
 
         // process was blocked move to blocked queue
         blockedQueue[blockedQueueTail] = &processTable[running_index];
@@ -235,31 +266,34 @@ int main(int argc, char *const argv[])
         processTable[running_index].eventBlockedUntilNano = mainClock->nano;
         processTable[running_index].eventBlockedUntilSec = mainClock->sec + 1;
 
-        if (blockedProcess == 0){
+        if (blockedProcess == 0)
+        {
           set_clock(&unblockTime, blockedQueue[blockedQueueHead]->eventBlockedUntilSec, blockedQueue[blockedQueueHead]->eventBlockedUntilNano);
           blockedProcess = 1;
-        } 
+        }
         // process is block reduce currently running processes
         currentSimul -= 1;
-        
+
+        // TODO: log blocked process
+        // TODO: log did not used entire time quantum
       }
       else
       { // process is terminating
-        if (0 == rcv_buffer.message)
+        if (0 == processTimeUsed)
         { // process time is over called no longer running process
-          increment_time(mainClock, spinTimeNano, 0);
-          increment_time(&spinTime, spinTimeNano, 0);
-          totalLinesPrinted = print_status_update_on_time(fd, processTable, *mainClock, argv[0], p_table_size);
+          processTimeUsed = spinTimeNano;
         }
         else
         { // process is self terminating early
-          increment_time(mainClock, -(rcv_buffer.message), 0);
-          increment_time(&processRunTime, -(rcv_buffer.message), 0);
-          totalLinesPrinted = print_status_update_on_time(fd, processTable, *mainClock, argv[0], p_table_size);
+          processTimeUsed = -(processTimeUsed);
         }
+        increment_time(mainClock, processTimeUsed, 0);
+        print_status_update_on_time(fd, processTable, *mainClock, argv[0], p_table_size);    
+        
+        increment_time(&processRunTime, processTimeUsed, 0);
         // finish termination of process
-        totalLinesPrinted = log_receive_messages(fd, running_index, processTable[running_index].pid, *mainClock, argv[0]);
-        totalLinesPrinted = log_termination_messages(fd, running_index, processTable[running_index].pid, argv[0]);
+        log_receive_messages(fd, running_index, processTable[running_index].pid, *mainClock, argv[0]);
+        log_termination_messages(fd, running_index, processTable[running_index].pid, argv[0]);
 
         // wait for termination
         wait(0);
@@ -269,14 +303,18 @@ int main(int argc, char *const argv[])
 
         processesCompleted += 1;
         currentSimul -= 1;
+
+        // TODO: log terminating process
       }
+      
     }
     else
     { // no running processes
       // spin once
       increment_time(mainClock, spinTimeNano, 0);
+      print_status_update_on_time(fd, processTable, *mainClock, argv[0], p_table_size);
+      
       increment_time(&spinTime, spinTimeNano, 0);
-      totalLinesPrinted = print_status_update_on_time(fd, processTable, *mainClock, argv[0], p_table_size);
     }
 
     // check if all processes have ended
@@ -303,6 +341,10 @@ int main(int argc, char *const argv[])
       }
     }
   }
+  printf("spin time: %u:%09u\n", spinTime.sec, spinTime.nano);
+  printf("wait time: %u:%09u\n", waitTime.sec, waitTime.nano);
+  printf("process time: %u:%09u\n", processRunTime.sec, processRunTime.nano);
+  printf("dispatch time: %u:%09u\n", dispatchTime.sec, dispatchTime.nano);
 
   fclose(fd);
 

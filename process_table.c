@@ -40,6 +40,27 @@ void block_process_in_table(PCB *processTable, int index, pid_t pid, SysClock ti
   processTable[index].eventBlockedUntilNano = time.nano;
 }
 
+int print_process(PCB process) {
+  int occupied = process.occupied;     
+  int pid = process.pid;        
+  int strtSec = process.startSeconds; 
+  int strtNano = process.startNano;    
+  int blocked = process.blocked;      
+  int bUnSec = process.eventBlockedUntilSec;   
+  int bUnNano = process.eventBlockedUntilNano;  
+  char *format = "pid: %d occupied: %d start time: %u:%09u blocked: %d blocked until: %u:%09u\n";
+  printf(format, pid, occupied, strtSec, strtNano, blocked, bUnSec, bUnNano);
+  return 1;
+}
+
+int print_pcb(FILE *fd, PCB table[], int tableSize)
+{
+  for (int i = 0; i < tableSize; i++){
+    print_process(table[i]);
+  }
+  return 0;
+}
+
 int get_empty_process(PCB *processTable, int currentIndex, int tableSize)
 {
   int open = -1;

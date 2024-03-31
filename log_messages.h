@@ -26,10 +26,10 @@ int log_termination_message(FILE *fd, int pid, char *name);
 int log_dispatched_process_message(FILE *fd, int pid, int queue, SysClock time, char *name);
 int log_dispatch_time_message(FILE *fd, int nano, char *name);
 int log_process_generation_message(FILE *fd, int pid, int queue, SysClock time, char* name);
-int log_moving_process_message(FILE *fd, int pid, char *name);
+int log_moving_process_message(FILE *fd, int pid, int level, char *name);
 int log_unblocking_process_message(FILE *fd, int pid, SysClock p_time, char *name);
-int log_blocked_process_message(FILE* fd, int pid);
-int log_partial_time_slice_used_message(FILE* fd);
+int log_blocked_process_message(FILE* fd, int pid, char* name);
+int log_partial_time_slice_used_message(FILE* fd, char* name);
 
 int print_status(FILE* fd, SysClock time, char *name);
 int print_process_table(FILE *fd, PCB table[], int tableSize);

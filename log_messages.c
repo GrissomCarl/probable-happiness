@@ -42,10 +42,10 @@ int lfprintf(FILE *stream,const char *format, ... ) {
     return 1;
 }
 
-int log_moving_process_message(FILE *fd, int pid, char *name) {
+int log_moving_process_message(FILE *fd, int pid, int level, char *name) {
   int printToFile = 0;
-  fprintf(stdout, formatMovingProcess, name, pid);
-  printToFile = lfprintf(fd, formatMovingProcess, name, pid);
+  fprintf(stdout, formatMovingProcess, name, pid, level);
+  printToFile = lfprintf(fd, formatMovingProcess, name, pid, level);
   return printToFile;
 }
 
@@ -57,7 +57,7 @@ int log_unblocking_process_message(FILE *fd, int pid, SysClock p_time, char *nam
   return printToFile;
 }
 
-int log_blocked_process_message(FILE *fd, int pid)
+int log_blocked_process_message(FILE *fd, int pid, char* name)
 {
   int printToFile = 0;
   fprintf(stdout, formatPlacedInBlockedQueue, name, pid);
@@ -65,7 +65,7 @@ int log_blocked_process_message(FILE *fd, int pid)
   return printToFile;
 }
 
-int log_partial_time_slice_used_message(FILE *fd)
+int log_partial_time_slice_used_message(FILE *fd, char* name)
 {
   int printToFile = 0;
   fprintf(stdout, formatTimeSliceNotUsed, name);

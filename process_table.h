@@ -12,10 +12,10 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <sys/types.h>
+#include <unistd.h>
 
 #include "clock.h"
-
-
 
 typedef struct {
   int occupied;     // true or false
@@ -35,5 +35,6 @@ int print_pcb(FILE *fd, PCB table[], int tableSize);
 int get_empty_process(PCB *processTable, int currentIndex, int tableSize);
 int get_next_running_process(PCB *processTable, int currentIndex, int tableSize);
 int find_process_index(PCB *processTable, int pid, int tableSize);
+int print_process(PCB process);
 
 #endif

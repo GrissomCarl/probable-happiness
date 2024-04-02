@@ -25,7 +25,7 @@
 
 int min_run = 1;
 
-void print_status(SysClock time, SysClock term);
+void print_child_status(SysClock time, SysClock term);
 int get_command_args(int argc, char const *argv[], SysClock *clock);
 static void myhandler(int s);
 static int setupinterrupt(void);

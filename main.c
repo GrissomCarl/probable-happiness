@@ -1,17 +1,10 @@
 /*
   Author:	Carl Grissom
-
   Date:	03/16/2024
-
   Filename:	main.c
 
-
-
   Description: main driver for project 4 "oss".
-  oss.* has been separated into multiple files as it seemed, as some
-  functions groups belonged in their own files, and the size of the
-  file was becoming difficult to work with.
-
+  
 */
 
 #include "main.h"
@@ -38,12 +31,19 @@ int main(int argc, char *const argv[])
   SysClock waitTime = {0};
   SysClock dispatchTime = {0};
   SysClock processRunTime = {0};
+  SysClock runTimeOfProcesses = {0};
+
+
+
+  unsigned long long expectedProcessRunTimeNano = 0;
+  unsigned long long actualProcessRunTimeNano = 0;
 
   int p_table_size = 20;
   int blockedTableSize = 20;
   int mlfqSize = 20;
 
   PCB *blockedQueue[blockedTableSize];
+  int totalBlockedProcesses = 0;
   int blockedQueueHead = 0;
   int blockedQueueTail = 0;
 
@@ -55,13 +55,12 @@ int main(int argc, char *const argv[])
   system("touch msq_queue.txt");
 
   // set random seed to clock time
-  srand(1);
-  // srand((unsigned)time(NULL));
+  srand((unsigned)time(NULL));
 
-  int spinTimeNano = MILLION;
-  int newProcessTimeNano = MILLION;
-  int dispatchTimeNano = MILLION;
-  int unblockTimeNano = MILLION;
+  int spinTimeNano = SPIN_TIME;
+  int newProcessTimeNano = GENERATION_TIME;
+  int dispatchTimeNano = DISPATCH_TIME;
+  int unblockTimeNano = UNBLOCK_TIME;
 
   // set up interrupt signals
   if (EXIT_FAILURE == setupinterrupt())
@@ -192,8 +191,12 @@ int main(int argc, char *const argv[])
     { // check the launch interval
       if (a_greaterThanEqual_b(*mainClock, launchClock))
       { // create new process
-        sprintf(seconds, "%u", (int)get_random(0, parameters.limit));
-        sprintf(nano, "%u", get_random(0, BILLION));
+
+        unsigned processRunTimeSec = (unsigned)get_random(0, parameters.limit);
+        unsigned processRunTimeNano = (unsigned)get_random(0, BILLION);
+        expectedProcessRunTimeNano += (processRunTimeSec * BILLION) + processRunTimeNano;
+        sprintf(seconds, "%u", processRunTimeSec);
+        sprintf(nano, "%u", processRunTimeSec);
         user_args[1] = seconds;
         user_args[2] = nano;
         pid = fork();
@@ -205,15 +208,16 @@ int main(int argc, char *const argv[])
         {
           childrenToLaunch -= 1;
           currentSimul += 1;
-          increment_time(&launchClock, launch_interval_nano, 0);
-          add_process_to_table(processTable, processIndex, pid, *mainClock);
-          // check process table for next unoccupied
           processIndex = get_empty_process(processTable, processIndex, p_table_size);
           if (-1 == processIndex)
           {
             fprintf(stderr, "%s\n", "process table is full exiting...");
             break;
           }
+          increment_time(&launchClock, launch_interval_nano, 0);
+          add_process_to_table(processTable, processIndex, pid, *mainClock);
+          // check process table for next unoccupied
+          
         }
         add_new_process_to_mlfq(&processTable[processIndex], &mlfq);
         increment_time(mainClock, newProcessTimeNano, 0);
@@ -235,16 +239,16 @@ int main(int argc, char *const argv[])
     if (-1 < level)
     {
       int processTimeSlice = ((int)(pow(2, level)) * (10 * MILLION));
-      // TODO: log process being dispatched
+      // log process being dispatched
       log_dispatched_process_message(fd, runningProcess.pid, level, *mainClock, argv[0]);
-      // TODO: log dispatch time
-      log_dispatch_time_message(fd, processTimeSlice, argv[0]);
+      // log dispatch time
+      log_dispatch_time_message(fd, DISPATCH_TIME, argv[0]);
       
       // log sending message
       log_send_message(fd, runningProcess.pid, *mainClock, argv[0]);
 
       // send message to child
-      snd_buffer.mtype = processTable[running_index].pid;
+      snd_buffer.mtype = runningProcess.pid;
       snd_buffer.message = processTimeSlice;
       send_message(msqid, &snd_buffer);
 
@@ -260,17 +264,17 @@ int main(int argc, char *const argv[])
         increment_time(&processRunTime, processTimeSlice, 0);
 
         // used entire time slice will need to move to next level
-        // not implemented
         int runningIndex = find_process_index(processTable, runningProcess.pid, p_table_size);
-        add_process_to_level(&processTable[runningIndex], &mlfq, level + 1);
+        if (2 <= level) {level = 2;} else {level += 1;}
+        add_process_to_level(&processTable[runningIndex], &mlfq, level);
 
-        // TODO: log used entire time quantum 
+        // log used entire time quantum 
         log_moving_process_message(fd, runningProcess.pid, level, argv[0]);
       }
       else if (rcv_buffer.message > 0)
       { // increment timers and log message
         processTimeUsed = rcv_buffer.message;
-
+        
         increment_time(mainClock, processTimeUsed, 0);
         print_status_update_on_time(fd, processTable, *mainClock, argv[0], p_table_size);
         
@@ -278,7 +282,11 @@ int main(int argc, char *const argv[])
 
         increment_time(&processRunTime, processTimeUsed, 0);
 
+        // increment number of blocked processes
+        totalBlockedProcesses += 1;
+
         // process was blocked move to blocked queue
+        running_index = find_process_index(processTable, runningProcess.pid, p_table_size);
         blockedQueue[blockedQueueTail] = &processTable[running_index];
         blockedQueueTail = (blockedQueueTail + 1) % blockedTableSize;
 
@@ -296,10 +304,10 @@ int main(int argc, char *const argv[])
         // process is block reduce currently running processes
         currentSimul -= 1;
 
-        // TODO: log blocked process
-        log_blocked_process_message(fd, runningProcess.pid, argv[0]);
-        // TODO: log did not used entire time quantum
+        // log did not used entire time quantum
         log_partial_time_slice_used_message(fd, argv[0]);
+        // log blocked process
+        log_blocked_process_message(fd, runningProcess.pid, argv[0]);
       }
       else
       { // process is terminating
@@ -315,12 +323,17 @@ int main(int argc, char *const argv[])
         print_status_update_on_time(fd, processTable, *mainClock, argv[0], p_table_size);
         
         increment_time(&processRunTime, processTimeUsed, 0);
-        // finish termination of process
 
+        SysClock startClock;
+        set_clock(&startClock, runningProcess.startSeconds, runningProcess.startNano);
+        actualProcessRunTimeNano += time_diff_nano(*mainClock, startClock);
+
+        // finish termination of process
         // wait for termination
         wait(0);
 
         // update proccess table
+        running_index = find_process_index(processTable, runningProcess.pid, p_table_size);
         remove_process_from_table(processTable, running_index);
 
         processesCompleted += 1;
@@ -328,6 +341,7 @@ int main(int argc, char *const argv[])
 
         // TODO: log terminating process
         log_receive_message(fd, runningProcess.pid, processTimeUsed, argv[0]);
+        log_partial_time_slice_used_message(fd, argv[0]);
         log_termination_message(fd, runningProcess.pid, argv[0]);
       }
     }
@@ -364,10 +378,25 @@ int main(int argc, char *const argv[])
       }
     }
   }
-  printf("spin time: %u:%09u\n", spinTime.sec, spinTime.nano);
-  printf("wait time: %u:%09u\n", waitTime.sec, waitTime.nano);
-  printf("process time: %u:%09u\n", processRunTime.sec, processRunTime.nano);
-  printf("dispatch time: %u:%09u\n", dispatchTime.sec, dispatchTime.nano);
+
+  unsigned long long totalWaitTimeNano = convert_to_nano(waitTime);
+  unsigned long long totalSpinTimeNano = convert_to_nano(spinTime);
+  unsigned long long totalDispatchTimeNano = convert_to_nano(dispatchTime);
+  unsigned long long totalProcessRunTimesNano = convert_to_nano(processRunTime);
+  unsigned long long totalRunTimeNano = convert_to_nano(*mainClock);
+
+  unsigned long long totalProcessTime =  actualProcessRunTimeNano - totalWaitTimeNano - dispatchTimeNano;
+  double avgWait = (double)totalProcessTime / (double)parameters.proc;
+
+  double avgCPU = (double)totalProcessRunTimesNano / (double)totalRunTimeNano;
+  double avgBlockedWait = (double)totalWaitTimeNano / (double)totalBlockedProcesses;
+  printf("\n");
+  printf("On Average wait time of a process was %.2f nano seconds per process.\n", avgWait);
+  printf("Average CPU utilization was %.2f\n", avgCPU);
+  printf("Processes were blocked %d times, ", totalBlockedProcesses);
+  if (totalBlockedProcesses == 0) totalBlockedProcesses = 1;
+  printf("On Average wait time of a blocked process was %.2f nano seconds per process.\n", avgBlockedWait);
+  printf("Total Spin time %u:%09u\n", spinTime.sec, spinTime.nano);
 
   fclose(fd);
 

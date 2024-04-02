@@ -38,3 +38,14 @@ enter the MLFQ again following the rules for a new process
 [x] logging CPU idle time
 
 review code it is a mess
+
+
+Your simulation should end with a report on 
+average wait time, 
+average cpu utilization and 
+average time a process waited in a blocked queue. 
+Also include how long the CPU was idle with no ready processes.
+
+
+
+  

@@ -44,16 +44,22 @@ int a_greaterThanEqual_b(SysClock a, SysClock b) {
   return (((a.sec == b.sec) && (a.nano >= b.nano)) || (a.sec > b.sec)); 
 }
 
-int time_diff_nano(SysClock a, SysClock b){
+unsigned long long time_diff_nano(SysClock a, SysClock b){
   int sec = a.sec - b.sec;
   int nano = a.nano - b.nano;
   if (0 > sec) {
-    sec *= -1;
+    sec = -sec;
   }
   if (0 > nano) {
-    nano *= -1;
+    nano *= -nano;
   } 
   return ((sec * BILLION) + nano);
+}
+
+unsigned long long convert_to_nano(SysClock time)
+{
+  unsigned long long nano = ((time.sec * BILLION) + time.nano);
+  return nano;
 }
 
 SysClock add_nano_seconds(SysClock time, int totalNano){

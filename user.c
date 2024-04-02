@@ -27,8 +27,7 @@ int main(int argc, char const *argv[])
   SysClock currentTime = {0};
   SysClock endOfTimeSlice = {0};
 
-  srand(3);
-  //srand(getpid());
+  srand(getpid());
 
   // set up interrupt signals
   if (-1 == setupinterrupt())
@@ -84,12 +83,12 @@ int main(int argc, char const *argv[])
     { // initial iteration set stop time
       stopTime = add_time(runTime, currentTime);
 
-      print_status(currentTime, stopTime);
+      print_child_status(currentTime, stopTime);
       printf("--just starting\n");
     }
     else
     {
-      print_status(currentTime, stopTime);
+      print_child_status(currentTime, stopTime);
     }
 
     // What should we do
@@ -159,9 +158,8 @@ int main(int argc, char const *argv[])
   return 0;
 }
 
-void print_status(SysClock time, SysClock term)
+void print_child_status(SysClock time, SysClock term)
 {
-
   printf("WORKER PID: %d PPID: %d ", getpid(), getppid());
   printf("SysClockS: %u SysClockNano: %09u ", time.sec, time.nano);
   printf("TermTimeS: %u TermTimeNano: %09u\n", term.sec, term.nano);

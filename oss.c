@@ -33,7 +33,7 @@ void print_usage(const char *name)
   fprintf(stderr, "%s %s ", "usage:", name);
   fprintf(stderr, "%s\n", "[-h] [-n proc] [-s simul] [-t timeLimitForChildren] [-i intervalInMsToLaunchChildren] [-f logfile]");
   fprintf(stderr, "\t%s\n", "h -- help: prints help and usage information");
-  fprintf(stderr, "\t%s\n", "n -- proc: the total number of processes to spawn valid values are 1 - 40.");
+  fprintf(stderr, "\t%s\n", "n -- proc: the total number of processes to spawn valid values are 1 - 100.");
   fprintf(stderr, "\t%s\n", "s -- simul: the number of processes to run simultaneously valid values 1 - 10.");
   fprintf(stderr, "\t%s\n", "t -- timeLimitForChildren: t + random nanoseconds is the maximum time a child process will run. Valid values are 1 - 59.");
   fprintf(stderr, "\t%s\n", "i -- intervalInMsToLaunchChildren: the minimum amount of time in milliseconds between child processes being launched. Valid values are 0 - 1000");
@@ -73,7 +73,7 @@ int get_options(int argc, char *const argv[], char *cmd_options, Run_Options *pa
       // assign value to proc
       proc_set = assign_parameter(optarg, &params->proc);
       // error check
-      if ((0 >= proc_set) || (0 > params->proc) || (40 < params->proc))
+      if ((0 >= proc_set) || (0 > params->proc) || (100 < params->proc))
       {
         // fprintf(stderr, "-n proc - invalid parameter: %s\n", optarg);
         proc_set = 0;

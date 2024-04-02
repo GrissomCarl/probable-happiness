@@ -1,42 +1,44 @@
-# CMP SCI 4760 Project  Carl Grissom
+# CMP SCI 4760 Project Carl Grissom
 
 The program does some error checking on inputs, and a check for valid values is
 made. Valid parameters are described in "usage", and can be seen below or with
 the -h option. Outside of limits on parameters the output of the process table
-has been modified for readability, example of "oss" output can be seen below.
+has been modified for readability, example of "oss" output can be seen in "LoggingExample".
+
+I have had some issues where the program appears to deadlock on occasion waiting for a response from the child.
+I was unable to determine the cause of this issue.
+
+The program appears to meet all requirements.
 
 Use the included makefile and "make all" command to compile.
 
 "make clean" will remove all .o files along with "user" and "oss" executable files.
 
 usage: ./oss [-h] [-n proc] [-s simul] [-t timeLimitForChildren] [-i intervalInMsToLaunchChildren] [-f logfile]
-  -h -- help: prints help and usage information
-  -n -- proc: the total number of processes to spawn valid values are 1 - 40.
-  -s -- simul: the number of processes to run simultaneously valid
-        values 1 - 10.
-  -t -- timeLimitForChildren: t + random nanoseconds is the maximum time a
-        child process will run. Valid values are 1 - 59.
-  -i -- intervalInMsToLaunchChildren: the minimum amount of time in 
-        milliseconds between child processes being launched. Valid values are
-        0 - 1000.
-  -f -- logfile: the path to log file where ./oss output is written in
-        addition to stdout log file has a path limit of 100 chars.
+-h -- help: prints help and usage information
+-n -- proc: the total number of processes to spawn valid values are 1 - 40.
+-s -- simul: the number of processes to run simultaneously valid
+values 1 - 10.
+-t -- timeLimitForChildren: t + random nanoseconds is the maximum time a
+child process will run. Valid values are 1 - 59.
+-i -- intervalInMsToLaunchChildren: the minimum amount of time in
+milliseconds between child processes being launched. Valid values are
+0 - 1000.
+-f -- logfile: the path to log file where ./oss output is written in
+addition to stdout log file has a path limit of 100 chars.
 
 ./oss has a runtime limit of 60 real world seconds. Clock time reported
 by ./oss is an estimated as the clock is estimated and not accurate with a
 real world clock.
 
-Example: $./oss -n3 -s1 -t2 -i800 -f logfile.txt
+Example: $./oss -n1 -s1 -t1 -i900 -f logfile.txt
 
 After calling "oss" the program will set up message queues, log file, parse
-option, and initialize the first process. The first process will start at 0.
-0, the initial status will be printed. The program will then enter its main
-loop first incrementing the clock, check for a running child process,
-communicate with child logging messages, check to see if additional process
-can be launched, if so a new child will be forked and executed. Program runs
-until all process have completed or 60 real world seconds have passed.
+options. The first process will start at 0. 0, the initial status will be
+printed. The program will then enter its main loop first checking for a
+running child process, then incrementing the clock, communicate with child
+logging messages, check to see if additional process can be launched, if so a
+new child will be forked and executed. Program runs until all process have
+completed or 60 real world seconds have passed.
 
-Example log file output can be seen in "LoggingExample", included in the .
-
-Notes:
-
+Example log file output can be seen in "LoggingExample".

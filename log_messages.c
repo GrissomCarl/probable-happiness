@@ -14,7 +14,7 @@
 #include "log_messages.h"
 
 const char* formatGeneratingProcess = "%s: Generating process with PID %d and putting it into queue %d at time  %u:%09u\n";
-const char* formatSendingMessage = "%s: Sending message to worker %d PID %d at time %u:%09u\n";
+const char* formatSendingMessage = "%s: Sending message to process with PID %d at time %u:%09u\n";
 const char* formatReceivingMessage = "%s: Receiving that process with PID %d ran for %u nanoseconds\n";
 const char* formatMovingProcess = "%s: Putting process with PID %d into queue %d\n";
 const char* formatUnblockProcess = "%s: Unblocking Process PID %d at time %u:%09u\n";
@@ -151,19 +151,22 @@ int print_process_table(FILE *fd, PCB table[], int tableSize)
 {
   int printToFile = 0;
   printToFile = lfprintf(fd, "Process Table:\n");
-  printToFile = lfprintf(fd, "| Entry | Occupied |    PID   |  StartS |    StartN    |\n");
+  printToFile = lfprintf(fd, "| Entry | Occupied |    PID   |  StartS |    StartN    | Blocked | BlockedUntilS  |    BlockedUntilN  |\n");
   fprintf(stdout, "Process Table:\n");
-  fprintf(stdout, "| Entry | Occupied |    PID   |  StartS |    StartN    |\n");
-  char* format = "|%4d   |%5d     |%8d  |%5u    |   %09d  |\n"; 
+  fprintf(stdout, "| Entry | Occupied |    PID   |  StartS |    StartN    | Blocked | BlockedUntilS | BlockedUntilN  |\n");
+  char* format = "|%4d   |%5d     |%8d  |%5u    |   %09d  |%5d    |     %5u     |   %09d    |\n"; 
   for (int i = 0; i < tableSize; i++)
   {
     int occupied = table[i].occupied;
     int pid = table[i].pid;
     unsigned startSec = table[i].startSeconds;
     unsigned startNano = table[i].startNano;
+    int blocked = table[i].blocked;
+    unsigned blUnS = table[i].eventBlockedUntilSec;
+    unsigned blUnN = table[i].eventBlockedUntilNano;
 
-    printToFile = lfprintf(fd, format, i , occupied, pid, startSec, startNano);
-    fprintf(stdout, format, i , occupied, pid, startSec, startNano);
+    printToFile = lfprintf(fd, format, i , occupied, pid, startSec, startNano, blocked, blUnS, blUnN);
+    fprintf(stdout, format, i , occupied, pid, startSec, startNano, blocked, blUnS, blUnN);
   }
   return printToFile;
 }

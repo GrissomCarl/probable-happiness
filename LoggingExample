@@ -1,0 +1,143 @@
+./oss: PID: 26731 SysClockS: 0 SysClockNano: 000020000
+Process Table:
+| Entry | Occupied |    PID   |  StartS |    StartN    | Blocked | BlockedUntilS  |    BlockedUntilN  |
+|   0   |    1     |   26734  |    0    |   000000000  |    0    |         0    |   000000000   |
+|   1   |    0     |       0  |    0    |   000000000  |    0    |         0    |   000000000   |
+|   2   |    0     |       0  |    0    |   000000000  |    0    |         0    |   000000000   |
+|   3   |    0     |       0  |    0    |   000000000  |    0    |         0    |   000000000   |
+|   4   |    0     |       0  |    0    |   000000000  |    0    |         0    |   000000000   |
+|   5   |    0     |       0  |    0    |   000000000  |    0    |         0    |   000000000   |
+|   6   |    0     |       0  |    0    |   000000000  |    0    |         0    |   000000000   |
+|   7   |    0     |       0  |    0    |   000000000  |    0    |         0    |   000000000   |
+|   8   |    0     |       0  |    0    |   000000000  |    0    |         0    |   000000000   |
+|   9   |    0     |       0  |    0    |   000000000  |    0    |         0    |   000000000   |
+|  10   |    0     |       0  |    0    |   000000000  |    0    |         0    |   000000000   |
+|  11   |    0     |       0  |    0    |   000000000  |    0    |         0    |   000000000   |
+|  12   |    0     |       0  |    0    |   000000000  |    0    |         0    |   000000000   |
+|  13   |    0     |       0  |    0    |   000000000  |    0    |         0    |   000000000   |
+|  14   |    0     |       0  |    0    |   000000000  |    0    |         0    |   000000000   |
+|  15   |    0     |       0  |    0    |   000000000  |    0    |         0    |   000000000   |
+|  16   |    0     |       0  |    0    |   000000000  |    0    |         0    |   000000000   |
+|  17   |    0     |       0  |    0    |   000000000  |    0    |         0    |   000000000   |
+|  18   |    0     |       0  |    0    |   000000000  |    0    |         0    |   000000000   |
+|  19   |    0     |       0  |    0    |   000000000  |    0    |         0    |   000000000   |
+./oss: Generating process with PID 26734 and putting it into queue 0 at time  0:000020000
+./oss: Dispatching process with PID 26734 from queue 0 at time 0:000070000
+./oss: total time this dispatch was 50000 nanoseconds
+./oss: Sending message to process with PID 26734 at time 0:000070000
+./oss: Receiving that process with PID 26734 ran for 10000000 nanoseconds
+./oss: Putting process with PID 26734 into queue 1
+./oss: Dispatching process with PID 26734 from queue 1 at time 0:010120000
+./oss: total time this dispatch was 50000 nanoseconds
+./oss: Sending message to process with PID 26734 at time 0:010120000
+./oss: Receiving that process with PID 26734 ran for 20000000 nanoseconds
+./oss: Putting process with PID 26734 into queue 2
+./oss: Dispatching process with PID 26734 from queue 2 at time 0:030170000
+./oss: total time this dispatch was 50000 nanoseconds
+./oss: Sending message to process with PID 26734 at time 0:030170000
+./oss: Receiving that process with PID 26734 ran for 40000000 nanoseconds
+./oss: Putting process with PID 26734 into queue 2
+./oss: Dispatching process with PID 26734 from queue 2 at time 0:070220000
+./oss: total time this dispatch was 50000 nanoseconds
+./oss: Sending message to process with PID 26734 at time 0:070220000
+./oss: Receiving that process with PID 26734 ran for 40000000 nanoseconds
+./oss: Putting process with PID 26734 into queue 2
+./oss: Dispatching process with PID 26734 from queue 2 at time 0:110270000
+./oss: total time this dispatch was 50000 nanoseconds
+./oss: Sending message to process with PID 26734 at time 0:110270000
+./oss: Receiving that process with PID 26734 ran for 40000000 nanoseconds
+./oss: Putting process with PID 26734 into queue 2
+./oss: Dispatching process with PID 26734 from queue 2 at time 0:150320000
+./oss: total time this dispatch was 50000 nanoseconds
+./oss: Sending message to process with PID 26734 at time 0:150320000
+./oss: Receiving that process with PID 26734 ran for 40000000 nanoseconds
+./oss: Putting process with PID 26734 into queue 2
+./oss: Dispatching process with PID 26734 from queue 2 at time 0:190370000
+./oss: total time this dispatch was 50000 nanoseconds
+./oss: Sending message to process with PID 26734 at time 0:190370000
+./oss: Receiving that process with PID 26734 ran for 40000000 nanoseconds
+./oss: Putting process with PID 26734 into queue 2
+./oss: Dispatching process with PID 26734 from queue 2 at time 0:230420000
+./oss: total time this dispatch was 50000 nanoseconds
+./oss: Sending message to process with PID 26734 at time 0:230420000
+./oss: Receiving that process with PID 26734 ran for 40000000 nanoseconds
+./oss: Putting process with PID 26734 into queue 2
+./oss: Dispatching process with PID 26734 from queue 2 at time 0:270470000
+./oss: total time this dispatch was 50000 nanoseconds
+./oss: Sending message to process with PID 26734 at time 0:270470000
+./oss: Receiving that process with PID 26734 ran for 40000000 nanoseconds
+./oss: Putting process with PID 26734 into queue 2
+./oss: Dispatching process with PID 26734 from queue 2 at time 0:310520000
+./oss: total time this dispatch was 50000 nanoseconds
+./oss: Sending message to process with PID 26734 at time 0:310520000
+./oss: Receiving that process with PID 26734 ran for 40000000 nanoseconds
+./oss: Putting process with PID 26734 into queue 2
+./oss: Dispatching process with PID 26734 from queue 2 at time 0:350570000
+./oss: total time this dispatch was 50000 nanoseconds
+./oss: Sending message to process with PID 26734 at time 0:350570000
+./oss: Receiving that process with PID 26734 ran for 40000000 nanoseconds
+./oss: Putting process with PID 26734 into queue 2
+./oss: Dispatching process with PID 26734 from queue 2 at time 0:390620000
+./oss: total time this dispatch was 50000 nanoseconds
+./oss: Sending message to process with PID 26734 at time 0:390620000
+./oss: Receiving that process with PID 26734 ran for 40000000 nanoseconds
+./oss: Putting process with PID 26734 into queue 2
+./oss: Dispatching process with PID 26734 from queue 2 at time 0:430670000
+./oss: total time this dispatch was 50000 nanoseconds
+./oss: Sending message to process with PID 26734 at time 0:430670000
+./oss: Receiving that process with PID 26734 ran for 40000000 nanoseconds
+./oss: Putting process with PID 26734 into queue 2
+./oss: Dispatching process with PID 26734 from queue 2 at time 0:470720000
+./oss: total time this dispatch was 50000 nanoseconds
+./oss: Sending message to process with PID 26734 at time 0:470720000
+./oss: Receiving that process with PID 26734 ran for 40000000 nanoseconds
+./oss: Putting process with PID 26734 into queue 2
+./oss: PID: 26731 SysClockS: 0 SysClockNano: 510770000
+Process Table:
+| Entry | Occupied |    PID   |  StartS |    StartN    | Blocked | BlockedUntilS  |    BlockedUntilN  |
+|   0   |    1     |   26734  |    0    |   000000000  |    0    |         0    |   000000000   |
+|   1   |    0     |       0  |    0    |   000000000  |    0    |         0    |   000000000   |
+|   2   |    0     |       0  |    0    |   000000000  |    0    |         0    |   000000000   |
+|   3   |    0     |       0  |    0    |   000000000  |    0    |         0    |   000000000   |
+|   4   |    0     |       0  |    0    |   000000000  |    0    |         0    |   000000000   |
+|   5   |    0     |       0  |    0    |   000000000  |    0    |         0    |   000000000   |
+|   6   |    0     |       0  |    0    |   000000000  |    0    |         0    |   000000000   |
+|   7   |    0     |       0  |    0    |   000000000  |    0    |         0    |   000000000   |
+|   8   |    0     |       0  |    0    |   000000000  |    0    |         0    |   000000000   |
+|   9   |    0     |       0  |    0    |   000000000  |    0    |         0    |   000000000   |
+|  10   |    0     |       0  |    0    |   000000000  |    0    |         0    |   000000000   |
+|  11   |    0     |       0  |    0    |   000000000  |    0    |         0    |   000000000   |
+|  12   |    0     |       0  |    0    |   000000000  |    0    |         0    |   000000000   |
+|  13   |    0     |       0  |    0    |   000000000  |    0    |         0    |   000000000   |
+|  14   |    0     |       0  |    0    |   000000000  |    0    |         0    |   000000000   |
+|  15   |    0     |       0  |    0    |   000000000  |    0    |         0    |   000000000   |
+|  16   |    0     |       0  |    0    |   000000000  |    0    |         0    |   000000000   |
+|  17   |    0     |       0  |    0    |   000000000  |    0    |         0    |   000000000   |
+|  18   |    0     |       0  |    0    |   000000000  |    0    |         0    |   000000000   |
+|  19   |    0     |       0  |    0    |   000000000  |    0    |         0    |   000000000   |
+./oss: Dispatching process with PID 26734 from queue 2 at time 0:510770000
+./oss: total time this dispatch was 50000 nanoseconds
+./oss: Sending message to process with PID 26734 at time 0:510770000
+./oss: Receiving that process with PID 26734 ran for 40000000 nanoseconds
+./oss: Putting process with PID 26734 into queue 2
+./oss: Dispatching process with PID 26734 from queue 2 at time 0:550820000
+./oss: total time this dispatch was 50000 nanoseconds
+./oss: Sending message to process with PID 26734 at time 0:550820000
+./oss: Receiving that process with PID 26734 ran for 40000000 nanoseconds
+./oss: Putting process with PID 26734 into queue 2
+./oss: Dispatching process with PID 26734 from queue 2 at time 0:590870000
+./oss: total time this dispatch was 50000 nanoseconds
+./oss: Sending message to process with PID 26734 at time 0:590870000
+./oss: Receiving that process with PID 26734 ran for 40000000 nanoseconds
+./oss: Putting process with PID 26734 into queue 2
+./oss: Dispatching process with PID 26734 from queue 2 at time 0:630920000
+./oss: total time this dispatch was 50000 nanoseconds
+./oss: Sending message to process with PID 26734 at time 0:630920000
+./oss: Receiving that process with PID 26734 ran for 40000000 nanoseconds
+./oss: Putting process with PID 26734 into queue 2
+./oss: Dispatching process with PID 26734 from queue 2 at time 0:670970000
+./oss: total time this dispatch was 50000 nanoseconds
+./oss: Sending message to process with PID 26734 at time 0:670970000
+./oss: Receiving that process with PID 26734 ran for 34272321 nanoseconds
+./oss: not using its entire time quantum
+./oss: Process with PID 26734 has decided to terminate.

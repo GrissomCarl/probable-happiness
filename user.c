@@ -111,17 +111,16 @@ int main(int argc, char const *argv[])
     {
       // it be past our bed time before a full time slice
       iNeedToGoToBed = 1;
-      int timeUsedNano = time_diff_nano(currentTime, stopTime);
+      int timeUsedNano = time_diff_nano(stopTime, currentTime );
       printf("--terminating after sending message back to oss after %d iterations\n", iteration);
       RUN = 0;
       snd_buffer.message = -(timeUsedNano);
       send_message(msqid, &snd_buffer);
       break;
-    }
-    // not bed time yet; what will we do with our time slice
-    // are we self terminating
-    if (i_am_terminating())
+    } else if (i_am_terminating())
     {
+      // not bed time yet; what will we do with our time slice
+      // are we self terminating
       // return random -(1 - max runtime)
       snd_buffer.message = -(get_random(1, maxTimeSlice));
       RUN = 0;
@@ -212,7 +211,7 @@ static int setupinterrupt(void)
 int i_am_terminating()
 {
   int terminating = 0;
-  int chance_to_term = 5;
+  int chance_to_term = 1;
   int probability = get_random(0, 1000);
   if (probability < chance_to_term)
   {

@@ -271,13 +271,11 @@ int main(int argc, char *const argv[])
         // log used entire time quantum 
         log_moving_process_message(fd, runningProcess.pid, level, argv[0]);
       }
-      else if (rcv_buffer.message > 0)
+      else if (processTimeUsed > 0 && processTimeUsed < snd_buffer.message)
       { // increment timers and log message
-        processTimeUsed = rcv_buffer.message;
-        
         increment_time(mainClock, processTimeUsed, 0);
         print_status_update_on_time(fd, processTable, *mainClock, argv[0], p_table_size);
-        
+      
         log_receive_message(fd, runningProcess.pid, processTimeUsed, argv[0]);
 
         increment_time(&processRunTime, processTimeUsed, 0);
@@ -339,7 +337,7 @@ int main(int argc, char *const argv[])
         processesCompleted += 1;
         currentSimul -= 1;
 
-        // TODO: log terminating process
+        // log terminating process
         log_receive_message(fd, runningProcess.pid, processTimeUsed, argv[0]);
         log_partial_time_slice_used_message(fd, argv[0]);
         log_termination_message(fd, runningProcess.pid, argv[0]);
@@ -385,7 +383,8 @@ int main(int argc, char *const argv[])
   unsigned long long totalProcessRunTimesNano = convert_to_nano(processRunTime);
   unsigned long long totalRunTimeNano = convert_to_nano(*mainClock);
 
-  unsigned long long totalProcessTime =  actualProcessRunTimeNano - totalWaitTimeNano - dispatchTimeNano;
+  unsigned long long totalProcessTime =  totalDispatchTimeNano + totalProcessRunTimesNano;
+
   double avgWait = (double)totalProcessTime / (double)parameters.proc;
 
   double avgCPU = (double)totalProcessRunTimesNano / (double)totalRunTimeNano;

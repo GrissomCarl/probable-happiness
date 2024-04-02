@@ -5,9 +5,6 @@ made. Valid parameters are described in "usage", and can be seen below or with
 the -h option. Outside of limits on parameters the output of the process table
 has been modified for readability, example of "oss" output can be seen in "LoggingExample".
 
-I have had some issues where the program appears to deadlock on occasion waiting for a response from the child.
-I was unable to determine the cause of this issue.
-
 The program appears to meet all requirements.
 
 Use the included makefile and "make all" command to compile.

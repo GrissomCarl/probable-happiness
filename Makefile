@@ -1,52 +1,60 @@
 CC = gcc
 CFLAGS = -g3
+SPREFIX = source/
+TPREFIX = tests/
 
-all:	shared_mem.o clock.o user.o oss.o process_table.o random_num.o main.o log_messages.o multi_level_feedback_queue.o main.o
-	$(CC) $(CFLAGS) -o oss main.o oss.o clock.o shared_mem.o process_table.o random_num.o log_messages.o multi_level_feedback_queue.o -lm
-	$(CC) $(CFLAGS) -o user user.o clock.o shared_mem.o random_num.o
 
-oss:	oss.o shared_mem.o clock.o process_table.o
-	$(CC) $(CFLAGS) -o oss oss.o clock.o shared_mem.o process_table.o
+.PHONY:	all
+all:	oss.o user_process.o
+	$(CC) $(CFLAGS) -o oss oss.o 
+	$(CC) $(CFLAGS) -o user_process user_process.o 
 
-user:	user.o shared_mem.o clock.o random_num.o
-	$(CC) $(CFLAGS) -o user user.o clock.o shared_mem.o random_num.o
+oss.o: $(SPREFIX)oss.c $(SPREFIX)oss.h
+	$(CC) $(CFLAGS) -c $(SPREFIX)oss.c 
 
-main.o: main.c main.h oss.h random_num.h
-	$(CC) $(CFLAGS) -c main.c 
+user_process.o: $(SPREFIX)user_process.c $(SPREFIX)user_process.h
+	$(CC) $(CFLAGS) -c $(SPREFIX)user_process.c 
 
-user.o:	user.c user.h clock.h shared_mem.h random_num.h
-	$(CC) $(CFLAGS) -c user.c 
+my_timer.o: $(SPREFIX)my_timer.c $(SPREFIX)my_timer.h
+	$(CC) $(CFLAGS) -c $(SPREFIX)my_timer.c
 
-log_messages.o: log_messages.c log_messages.h process_table.h clock.h
-	$(CC) $(CFLAGS) -c log_messages.c
+user.o:	$(SPREFIX)user.c $(SPREFIX)user.h $(SPREFIX)my_timer.h $(SPREFIX)shared_mem.h $(SPREFIX)random_num.h
+	$(CC) $(CFLAGS) -c $(SPREFIX)user.c 
 
-oss.o:	oss.c oss.h clock.h shared_mem.h random_num.h process_table.h
-	$(CC) $(CFLAGS) -c oss.c 
+log_messages.o: $(SPREFIX)log_messages.c $(SPREFIX)log_messages.h $(SPREFIX)process_table.h $(SPREFIX)my_timer.h
+	$(CC) $(CFLAGS) -c $(SPREFIX)log_messages.c
 
-multi_level_feedback_queue.o: multi_level_feedback_queue.c multi_level_feedback_queue.h process_table.h
-	$(CC) $(CFLAGS) -c multi_level_feedback_queue.c
+multi_level_feedback_queue.o: $(SPREFIX)multi_level_feedback_queue.c $(SPREFIX)multi_level_feedback_queue.h $(SPREFIX)process_table.h
+	$(CC) $(CFLAGS) -c $(SPREFIX)multi_level_feedback_queue.c
 
-process_table.o: process_table.c process_table.h clock.h
-	$(CC) $(CFLAGS) -c process_table.c
+process_table.o: $(SPREFIX)process_table.c $(SPREFIX)process_table.h $(SPREFIX)my_timer.h
+	$(CC) $(CFLAGS) -c $(SPREFIX)process_table.c
 
-clock.o:	clock.c clock.h
-	$(CC) $(CFLAGS) -c clock.c
+shared_mem.o:	$(SPREFIX)shared_mem.c $(SPREFIX)shared_mem.h
+	$(CC) $(CFLAGS) -c $(SPREFIX)shared_mem.c
 
-shared_mem.o:	shared_mem.c shared_mem.h
-	$(CC) $(CFLAGS) -c shared_mem.c
+random_num.o: $(SPREFIX)random_num.c $(SPREFIX)random_num.h
+	$(CC) $(CFLAGS) -c $(SPREFIX)random_num.c
 
-random_num.o: random_num.c random_num.h
-	$(CC) $(CFLAGS) -c random_num.c
+.PHONY:	all_tests
+all_tests:	timer_test test_log test_mlfq 
 
-.PHONY: clean test_log test_mlfq
+timer_test: timer_test.o my_timer.o 
+	$(CC) $(CFLAGS) -o timer_test timer_test.o my_timer.o
 
-test_log: log_test.c log_messages.o process_table.o clock.o
-	$(CC) $(CFLAGS) -c tests/log_test.c
-	$(CC) $(CFLAGS) -o log_test log_test.o log_messages.o process_table.o clock.o
+test_log: log_test.o log_messages.o process_table.o my_timer.o
+	$(CC) $(CFLAGS) -o test_log log_test.o log_messages.o process_table.o my_timer.o
 
-test_mlfq: test_mlfq.o multi_level_feedback_queue.o process_table.o clock.o
+test_mlfq: test_mlfq.o multi_level_feedback_queue.o process_table.o my_timer.o
 	$(CC) $(CFLAGS) -c tests/test_mlfq.c
-	$(CC) $(CFLAGS) -o test_mlfq test_mlfq.o multi_level_feedback_queue.o process_table.o clock.o
+	$(CC) $(CFLAGS) -o test_mlfq test_mlfq.o multi_level_feedback_queue.o process_table.o my_timer.o
 
+timer_test.o: timer_test.c $(SPREFIX)my_timer.h
+	$(CC) $(CFLAGS) -c $(TPREFIX)timer_test.c
+
+log_test.o: test_log.c $(SPREFIX)oss.h $(SPREFIX)process_table.h $(SPREFIX)my_timer.h $(SPREFIX)log_messages.h 
+	$(CC) $(CFLAGS) -c $(TPREFIX)log_test.c 
+
+.PHONY: clean 
 clean: 
 	/bin/rm -f *.o user oss

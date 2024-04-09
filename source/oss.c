@@ -4,27 +4,151 @@
   Filename:	oss.c
 
   Description: simple operating system launches processes, communicates with
-  running child processes, distributing requested resources, and checking for
-  and eliminating deadlocks. See README for additional information.
+  running child processes, distributing or releasing requested resources, and 
+  checking for and eliminating deadlocks. See README for additional information.
 
 */
 
 #include "oss.h"
 
-
-
-int main(int argc, char *argv[])
+int main(int argc, char const *argv[])
 {
-  /* code */
-  programName = argv[0];
 
+  char *msq_file = "msq_queue.txt";
+  system("touch msq_queue.txt");
 
-  if (-1 == get_options(argc, argv)){
-  } else {
-    printf("%d\n%d\n%d\n%s\n", numberOfProcesses, numberOfSimultaneousProcesses, launchInterval, logFile);
+  // set up interrupt signals
+  if (EXIT_FAILURE == setupinterrupt())
+  {
+    perror("Failed to setup handler for SIGPROF");
+    return EXIT_FAILURE;
   }
-  return 0;
-}
+
+  // setup interval timer
+  if (EXIT_FAILURE == setupitimer())
+  {
+    perror("Failed to setup the ITIMER_PROF interval timer.");
+    return EXIT_FAILURE;
+  }
+
+  // get command options
+  if (EXIT_FAILURE == get_options(argc, argv, cmd_options))
+  {
+    return EXIT_FAILURE;
+  }
+
+  // shared memory variables
+  int shmid;
+
+  // create shared memory
+  if (-1 == (shmid = create_shm(SHMKEY, sizeof(My_Timer))))
+  {
+    printf("Failed to create shared memory\n");
+    return EXIT_FAILURE;
+  }
+
+  // message queue variables
+  int msqid;
+  key_t msqkey;
+  Msg_Buffer snd_buffer;
+  Msg_Buffer rcv_buffer;
+
+  // get message queue key
+  if (-1 == (msqkey = get_message_queue_key(msq_file)))
+  {
+    printf("Failed to get msq key\n");
+    return EXIT_FAILURE;
+  }
+
+  // attach message queue
+  if (-1 == (msqid = create_message_queue(msqkey)))
+  {
+    printf("failed to attach msq\n");
+    return EXIT_FAILURE;
+  }
+
+  // log file = fd
+  // open fd
+
+  // attach shared memory
+  My_Timer *sysClock = (My_Timer *)(shmat(shmid, 0, 0));
+
+  // initialize clock
+  set_clock(sysClock, 0, 0);
+
+  // while still children to launch or in the system
+  while (1)
+  {
+    {//check to see if child termed
+    // non blocking wait
+    // if child termed 
+    // release resources
+    }
+
+
+    {//determine if child should be launched 
+    }
+    { // can we unblock a blocked process waiting for resources
+
+    }
+    {// check for messages from children
+      
+    }
+    {// if message from child 
+      // if resource request 
+      // if release
+    }
+
+    {// check if it is time to print resource table
+    }
+
+    {// is it time to run deadlock detection
+
+    }
+
+    {// is there a deadlock
+      // term processes
+    }
+
+  } // end while (RUN)
+
+  // check if signal ended looped
+  if (1 == interrupted)
+  {
+    /*// sighandler ended loop send SIGTERM to children
+    for (int i = 0; i < p_table_size; i++)
+    {
+      if (1 == processTable[i].occupied)
+      {
+        kill(processTable[i].pid, SIGTERM);
+        waitpid(processTable[i].pid, NULL, 0);
+        remove_process_from_table(processTable, i);
+        // processTable[i].occupied = 0;
+      }
+    }*/
+  }
+
+//  fclose(fd);
+
+  if (-1 == shmdt(sysClock))
+  {
+    perror("shmdt failed to detach shared memory");
+  }
+
+  if (-1 == shmctl(shmid, IPC_RMID, NULL))
+  {
+    perror("shmctl failed to remove id.");
+  }
+
+  if (-1 == msgctl(msqid, IPC_RMID, NULL))
+  {
+    perror("msgctl failed to remove message queue.");
+  }
+
+  return EXIT_SUCCESS;
+
+} /* end main */ 
+
 
 void print_usage()
 {

@@ -13,6 +13,7 @@
 #include <stdio.h>
 
 #include "my_timer.h"
+#include "shared_mem.h"
 
 
 

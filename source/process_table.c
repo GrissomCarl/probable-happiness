@@ -23,21 +23,21 @@ void initialize_process_table(PCB *processTable, int p_table_size)
   }
 }
 
-void add_process_to_table(PCB *processTable, int index, pid_t pid, SysClock time) {
+void add_process_to_table(PCB *processTable, int index, pid_t pid, unsigned sec, unsigned nano) {
   processTable[index].occupied = 1;
   processTable[index].pid = pid;
-  processTable[index].startSeconds = time.sec;
-  processTable[index].startNano = time.nano;
+  processTable[index].startSeconds = sec;
+  processTable[index].startNano = nano;
 }
 
 void remove_process_from_table(PCB *processTable, int index) {
   processTable[index].occupied = 0;
 }
 
-void block_process_in_table(PCB *processTable, int index, pid_t pid, SysClock time) {
+void block_process_in_table(PCB *processTable, int index, pid_t pid, unsigned sec, unsigned nano) {
   processTable[index].blocked = 1;
-  processTable[index].eventBlockedUntilSec = time.sec += 1;
-  processTable[index].eventBlockedUntilNano = time.nano;
+  processTable[index].eventBlockedUntilSec = sec;
+  processTable[index].eventBlockedUntilNano = nano;
 }
 
 int print_process(PCB process) {

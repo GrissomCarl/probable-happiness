@@ -36,6 +36,9 @@ shared_mem.o:	$(SPREFIX)shared_mem.c $(SPREFIX)shared_mem.h
 random_num.o: $(SPREFIX)random_num.c $(SPREFIX)random_num.h
 	$(CC) $(CFLAGS) -c $(SPREFIX)random_num.c
 
+interrupt_handler.o:	$(SPREFIX)interrupt_handler.c $(SPREFIX)interrupt_handler.h
+	$(CC) $(CFLAGS) -c $(SPREFIX)interrupt_handler.c
+
 .PHONY:	all_tests
 all_tests:	timer_test test_log test_mlfq 
 

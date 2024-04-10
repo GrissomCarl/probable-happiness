@@ -17,15 +17,16 @@
 #include <signal.h>
 #include <sys/time.h>
 #include <sys/wait.h>
+#include <unistd.h>
 
 #include "my_timer.h"
+#include "shared_mem.h"
+#include "resources.h"
 
 char *programName;
 
-
 static int interrupted = 0; // set to 1 if the program times out or catches SIGINT
-static const int ossRunTime = 5; // timer interval
-
+static int ossRunTime = 5; // timer interval
 static char *cmd_options = "hn:s:i:f:";
 
 static unsigned numberOfProcesses = 0;
@@ -34,11 +35,12 @@ static unsigned launchInterval = 0;
 static char logFile[100];
 
 static int assign_parameter(char *s, int *set);
-static int get_options(int, char *[]);
+static int get_options(int, char **);
 static void print_usage();
 
-static void my_handler(int s);
-static int setup_interrupt(void);
+
+static int oss_setup_interrupt(void);
 static int setup_itimer(void);
+static void my_handler(int s);
 
 #endif

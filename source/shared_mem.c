@@ -10,7 +10,7 @@
 #include "shared_mem.h"
 
 int attach_shm(int KEY, int size) {
-  int shmid = shmget(KEY, size, 0777);
+  int shmid = shmget(KEY, size, MEMORY_PERMS);
   if (-1 == shmid) {
     perror("shmget failed to attach shared memory");
   } 
@@ -18,7 +18,7 @@ int attach_shm(int KEY, int size) {
 }
 
 int create_shm(int KEY, int size) {
-  int shmid = shmget(KEY, size, 0777 | IPC_CREAT);
+  int shmid = shmget(KEY, size, MEMORY_PERMS | IPC_CREAT);
   if (-1 == shmid) {
     perror("shmget failed to create shared memory");
   }

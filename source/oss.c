@@ -11,42 +11,34 @@
 
 #include "oss.h"
 
-int main(int argc, char const *argv[])
+int main(int argc, char *argv[])
 {
-
+  programName = argv[0];
   char *msq_file = "msq_queue.txt";
   system("touch msq_queue.txt");
 
   // set up interrupt signals
-  if (EXIT_FAILURE == setupinterrupt())
+  if (-1 == oss_setup_interrupt())
   {
     perror("Failed to setup handler for SIGPROF");
     return EXIT_FAILURE;
   }
 
   // setup interval timer
-  if (EXIT_FAILURE == setupitimer())
+  if (-1 == setup_itimer())
   {
     perror("Failed to setup the ITIMER_PROF interval timer.");
     return EXIT_FAILURE;
   }
 
   // get command options
-  if (EXIT_FAILURE == get_options(argc, argv, cmd_options))
+  if (-1 == get_options(argc, argv))
   {
     return EXIT_FAILURE;
   }
 
-  // shared memory variables
-  int shmid;
-
-  // create shared memory
-  if (-1 == (shmid = create_shm(CLKSHMKEY, sizeof(My_Timer))))
-  {
-    printf("Failed to create shared memory\n");
-    return EXIT_FAILURE;
-  }
-
+  FILE * fd = fopen(logFile, "w+");
+  fprintf(fd, "%s", "writing to test the file what what\n");
   // message queue variables
   int msqid;
   key_t msqkey;
@@ -67,18 +59,45 @@ int main(int argc, char const *argv[])
     return EXIT_FAILURE;
   }
 
-  // log file = fd
-  // open fd
+  // shared memory variables
+  int clckShmId;
+  int resShmId;
+
+  // create sys timer shared memory
+  if (-1 == (clckShmId = create_shm(CLKSHMKEY, sizeof(My_Timer))))
+  {
+    printf("Failed to create My Timer shared memory\n");
+    return EXIT_FAILURE;
+  }
 
   // attach shared memory
-  My_Timer *sysClock = (My_Timer *)(shmat(shmid, 0, 0));
+  My_Timer *sysClock = (My_Timer *)(shmat(clckShmId, 0, 0));
 
   // initialize clock
-  set_clock(sysClock, 0, 0);
+  set_timer(sysClock, 0, 0);
+
+  // max resource list shared memory
+  if (-1 == (resShmId = create_shm(RESSHMKEY, sizeof(Max_Allocation_Table))))
+  {
+    printf("Failed to create Max Allocation Table shared memory\n");
+    return EXIT_FAILURE;
+  }
+  Max_Allocation_Table *maxAllocation = (Max_Allocation_Table *)shmat(resShmId, 0, 0); 
+  initialize_max_allocation_table(maxAllocation);
+
+  pid_t pid = fork();
+  if (0 == pid) {
+    printf("forking and executing");
+    execlp("user_process", "user_process", NULL);
+  } 
+
+/*-----------------------main loop construction---------------------------------------------------------------------------*/
 
   // while still children to launch or in the system
-  while (1)
+  while (!interrupted)
   {
+    increment_timer(sysClock);
+
     {//check to see if child termed
     // non blocking wait
     // if child termed 
@@ -112,9 +131,14 @@ int main(int argc, char const *argv[])
 
   } // end while (RUN)
 
+/*-------------------end main loop construction--------------------------------------------------------------------------*/
+
+/*----------------interrupt under construction---------------------------------------------------------------------------*/
   // check if signal ended looped
   if (1 == interrupted)
   {
+    printf("signal interrupted operation shutting down.\n");
+    printf("%u:%09u\n", sysClock->sec, sysClock->nano);
     /*// sighandler ended loop send SIGTERM to children
     for (int i = 0; i < p_table_size; i++)
     {
@@ -128,16 +152,32 @@ int main(int argc, char const *argv[])
     }*/
   }
 
-//  fclose(fd);
+/*---------------end interrupt construction------------------------------------------------------------------------------*/
 
+
+
+  fclose(fd);
+
+  // close sys clock shared memory
   if (-1 == shmdt(sysClock))
   {
-    perror("shmdt failed to detach shared memory");
+    perror("shmdt failed to detach sys clock shared memory");
   }
 
-  if (-1 == shmctl(shmid, IPC_RMID, NULL))
+  if (-1 == shmctl(clckShmId, IPC_RMID, NULL))
   {
-    perror("shmctl failed to remove id.");
+    perror("shmctl failed to remove clckShmId.");
+  }
+
+  // close max resource allocation shared emmory
+  if (-1 == shmdt(maxAllocation))
+  {
+    perror("shmdt failed to detach max allocation shared memory");
+  }
+
+  if (-1 == shmctl(resShmId, IPC_RMID, NULL))
+  {
+    perror("shmctl failed to remove resShmId.");
   }
 
   if (-1 == msgctl(msqid, IPC_RMID, NULL))
@@ -257,3 +297,86 @@ int get_options(int argc, char *argv[])
   return success;
 }
 
+// catch interrupts
+static int oss_setup_interrupt(void)
+{ /* set up myhandler for SIGPROF */
+  struct sigaction act;
+  act.sa_handler = my_handler;
+  act.sa_flags = 0;
+  return (sigemptyset(&act.sa_mask) || sigaction(SIGINT, &act, NULL) || sigaction(SIGPROF, &act, NULL));
+}
+// set up time for program run time
+static int setup_itimer(void)
+{ /* set ITIMER_PROF */
+  struct itimerval value;
+  value.it_interval.tv_sec = ossRunTime;
+  value.it_interval.tv_usec = 0;
+  value.it_value = value.it_interval;
+  return (setitimer(ITIMER_PROF, &value, NULL));
+}
+
+// signal handler handler
+static void my_handler(int s)
+{
+  // handler will end loop
+  int errsave;
+  errsave = errno;
+  interrupted = 1;
+  errno = errsave;
+}
+
+
+void main_loop(){
+  // while still children to launch or in the system
+  while (1)
+  {
+    {//check to see if child termed
+    // non blocking wait
+    // if child termed 
+    // release resources
+    }
+
+
+    {//determine if child should be launched 
+    }
+    { // can we unblock a blocked process waiting for resources
+
+    }
+    {// check for messages from children
+      
+    }
+    {// if message from child 
+      // if resource request 
+      // if release
+    }
+
+    {// check if it is time to print resource table
+    }
+
+    {// is it time to run deadlock detection
+
+    }
+
+    {// is there a deadlock
+      // term processes
+    }
+
+  } // end while (RUN)
+
+  // check if signal ended looped
+  if (1 == interrupted)
+  {
+    /*// sighandler ended loop send SIGTERM to children
+    for (int i = 0; i < p_table_size; i++)
+    {
+      if (1 == processTable[i].occupied)
+      {
+        kill(processTable[i].pid, SIGTERM);
+        waitpid(processTable[i].pid, NULL, 0);
+        remove_process_from_table(processTable, i);
+        // processTable[i].occupied = 0;
+      }
+    }*/
+  }
+
+}

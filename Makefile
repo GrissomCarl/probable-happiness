@@ -5,9 +5,9 @@ TPREFIX = tests/
 
 
 .PHONY:	all
-all:	oss.o user_process.o
-	$(CC) $(CFLAGS) -o oss oss.o 
-	$(CC) $(CFLAGS) -o user_process user_process.o 
+all:	oss.o user_process.o my_timer.o shared_mem.o random_num.o  resources.o
+	$(CC) $(CFLAGS) -o oss oss.o  my_timer.o shared_mem.o resources.o
+	$(CC) $(CFLAGS) -o user_process user_process.o my_timer.o shared_mem.o random_num.o resources.o 
 
 oss.o: $(SPREFIX)oss.c $(SPREFIX)oss.h
 	$(CC) $(CFLAGS) -c $(SPREFIX)oss.c 
@@ -36,8 +36,8 @@ shared_mem.o:	$(SPREFIX)shared_mem.c $(SPREFIX)shared_mem.h
 random_num.o: $(SPREFIX)random_num.c $(SPREFIX)random_num.h
 	$(CC) $(CFLAGS) -c $(SPREFIX)random_num.c
 
-interrupt_handler.o:	$(SPREFIX)interrupt_handler.c $(SPREFIX)interrupt_handler.h
-	$(CC) $(CFLAGS) -c $(SPREFIX)interrupt_handler.c
+resources.o:	$(SPREFIX)resources.c $(SPREFIX)resources.h
+	$(CC) $(CFLAGS) -c $(SPREFIX)resources.c
 
 .PHONY:	all_tests
 all_tests:	timer_test test_log test_mlfq 

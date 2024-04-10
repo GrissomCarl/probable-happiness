@@ -41,7 +41,7 @@ int main(int argc, char const *argv[])
   int shmid;
 
   // create shared memory
-  if (-1 == (shmid = create_shm(SHMKEY, sizeof(My_Timer))))
+  if (-1 == (shmid = create_shm(CLKSHMKEY, sizeof(My_Timer))))
   {
     printf("Failed to create shared memory\n");
     return EXIT_FAILURE;

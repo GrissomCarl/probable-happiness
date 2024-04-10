@@ -17,8 +17,9 @@
 #include <sys/ipc.h>
 #include <unistd.h>
 
-#define SHMKEY 100145
-#define MEMORY_PERMS  0766
+#define CLKSHMKEY 100145
+#define RESSHMKEY 100101
+#define MEMORY_PERMS  0644
 #define MESSAGE_PERMS 0644
 
 typedef struct {

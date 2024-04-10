@@ -1,51 +1,11 @@
-# TODO: Project 4
+# TODO: Project 5
 
-Should we reduce the the number of current simultaneous processes when one
-is blocked, and possibly launch a new process following rules. With the
-blocked process leaving the blocked queue after a the 1000 ms wait and
-enter the MLFQ again following the rules for a new process
-
-
-
-## TODO: user
-
-[x] add percentage chance to quit less than 0.01
-
-[x] add percentage chance for IO less than 0.10
-
-[x] set random seed to the pid
-
-[x] determine runtime
-
-[x] return run time
-
-## TODO: oss
-
-[ ] implement naive multi level feedback queue
-
-[x] implement blocked queue
-
-[ ] function that moves processes between arrays
-
-[ ] time quantum 10ms, 20ms, 40ms
-
-[x] logging avg time in blocked queue
-
-[x] logging avg process wait time
-
-[x] logging avg CPU utilization
-
-[x] logging CPU idle time
-
-review code it is a mess
-
-
-Your simulation should end with a report on 
-average wait time, 
-average cpu utilization and 
-average time a process waited in a blocked queue. 
-Also include how long the CPU was idle with no ready processes.
-
-
-
-  
+[ ] create resources
+[ ] oss create clk shm and max resource list shared memory
+[ ] check that user process can read clock and max resource list
+[ ] create resource allocation tables
+[ ] deadlock detection
+[ ] deadlock correction
+[ ] generate new processes
+[ ] handle process termination
+[ ] user process send and receive messages to oss

@@ -42,7 +42,7 @@ int main(int argc, char const *argv[])
   }
 
   // connect to shm
-  int shmid = attach_shm(SHMKEY, sizeof(SysClock));
+  int shmid = attach_shm(CLKSHMKEY, sizeof(SysClock));
   if (EXIT_FAILURE == shmid)
   {
     return EXIT_FAILURE;

@@ -88,7 +88,7 @@ int main(int argc, char *argv[])
   pid_t pid = fork();
   if (0 == pid) {
     printf("forking and executing");
-    execlp("user_process", "user_process", NULL);
+    execlp("./user_process", "./user_process", NULL);
   } 
 
 /*-----------------------main loop construction---------------------------------------------------------------------------*/

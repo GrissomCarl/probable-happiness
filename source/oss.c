@@ -16,20 +16,21 @@ int main(int argc, char *argv[])
   programName = argv[0];
   char *msq_file = "msq_queue.txt";
   system("touch msq_queue.txt");
+  
+    // set up interrupt signals
+    if (-1 == oss_setup_interrupt())
+    {
+      perror("Failed to setup handler for SIGPROF");
+      return EXIT_FAILURE;
+    }
 
-  // set up interrupt signals
-  if (-1 == oss_setup_interrupt())
-  {
-    perror("Failed to setup handler for SIGPROF");
-    return EXIT_FAILURE;
-  }
-
-  // setup interval timer
-  if (-1 == setup_itimer())
-  {
-    perror("Failed to setup the ITIMER_PROF interval timer.");
-    return EXIT_FAILURE;
-  }
+    // setup interval timer
+    if (-1 == setup_itimer())
+    {
+      perror("Failed to setup the ITIMER_PROF interval timer.");
+      return EXIT_FAILURE;
+    }
+  
 
   // get command options
   if (-1 == get_options(argc, argv))
@@ -70,17 +71,15 @@ int main(int argc, char *argv[])
     return EXIT_FAILURE;
   }
 
+  // attach shared memory
+  My_Timer *sysClock = (My_Timer *)(shmat(clckShmId, 0, 0));
+
   // create max resource list shared memory
   if (-1 == (resShmId = create_shm(RESSHMKEY, sizeof(Allocation_Table))))
   {
     printf("Failed to create Max Allocation Table shared memory\n");
     return EXIT_FAILURE;
   }
-
-  // attach shared memory
-  My_Timer *sysClock = (My_Timer *)(shmat(clckShmId, 0, 0));
-  // initialize simulated system clock
-  set_timer(sysClock, 0, 0);
 
   // attach max allocation table shared memory
   Allocation_Table *maxAllocation = (Allocation_Table *)shmat(resShmId, 0, 0);
@@ -102,20 +101,20 @@ int main(int argc, char *argv[])
   }
 
   add_process_to_table(processTable, 0, pid, 0, 0);
-  int processesToLaunched = numberOfProcesses - 1;
+  int processesToLaunch = numberOfProcesses - 1;
   int currentSimultaneous = 1;
   int nextProcessIndex = 1;
   // create clock for checking when new processes can be launched
   My_Timer nextProcessLaunchTime;
   set_timer(&nextProcessLaunchTime, 0, launchInterval);
   int blockedProcesses;
-
+  int allProcessesCompleted = numberOfProcesses;
   // print status
 
   /*-----------------------main loop construction---------------------------------------------------------------------------*/
-
+  printf("oss: starting main loop\n");
   // while still children to launch or in the system
-  while (!interrupted)
+  while (!interrupted && !allProcessesCompleted)
   {
     increment_timer(sysClock);
 
@@ -123,14 +122,15 @@ int main(int argc, char *argv[])
     int termedProcess = waitpid(-1, NULL, WNOHANG);
     if (0 < termedProcess)
     { // if child termed remove from process table and release resources
-      printf("child process termed release resources");
+      printf("oss: child process termed release resources\n");
       int termedIndex = find_process_index(processTable, termedProcess, PTSize);
       deallocateProcessResources(&processTable[termedIndex].resources, &allocatedResources);
       remove_process_from_table(processTable, termedIndex);
+      allProcessesCompleted -= 1;
     }
 
     // determine if child can be launched or unblocked
-    if ((currentSimultaneous < numberOfSimultaneousProcesses) && processesToLaunched)
+    if ((currentSimultaneous < numberOfSimultaneousProcesses) && processesToLaunch)
     { // can we unblock a blocked process waiting for resources
       if (blockedProcesses)
       {
@@ -143,7 +143,7 @@ int main(int argc, char *argv[])
           execlp(childProcess, childProcess, NULL);
         }
         add_process_to_table(processTable, nextProcessIndex, pid, sysClock->sec, sysClock->nano);
-        processesToLaunched -= 1;
+        processesToLaunch -= 1;
         currentSimultaneous += 1;
         nextProcessIndex = get_empty_process(processTable, nextProcessIndex, PTSize);
         add_nanoseconds(&nextProcessLaunchTime, launchInterval);
@@ -151,11 +151,14 @@ int main(int argc, char *argv[])
     }
 
     // check for messages from children
-    if (-1 == msgrcv(msqid, &rcv_buffer, sizeof(rcv_buffer.message), 0, IPC_NOWAIT))
+    if (-1 == msgrcv(msqid, &rcv_buffer, sizeof(Msg_Buffer), 0, IPC_NOWAIT))
     {
-      if (errno != ENOMSG)
+      if (errno == ENOMSG)
       {
-        printf("Got an error from msgrcv\n");
+      }
+      else
+      {
+        printf("oss: Got an error from msgrcv\n");
         perror("msgrcv");
         exit(1);
       }
@@ -164,14 +167,15 @@ int main(int argc, char *argv[])
     { // message from child
       if (0 < rcv_buffer.message)
       { //  resource request
-        printf("process: %ld requesting resource %d\n", rcv_buffer.mtype, rcv_buffer.message);
+        printf("oss: process: %ld requesting resource %d\n", rcv_buffer.mtype, rcv_buffer.message);
+        snd_buffer.mtype = rcv_buffer.mtype;
+        snd_buffer.message = 1;
+        send_message(msqid, &snd_buffer);
       }
       else if (0 > rcv_buffer.message)
       { //  resource release
-        printf("process: %ld releasing resource %d\n", rcv_buffer.mtype, -rcv_buffer.message);
+        printf("oss process: %ld releasing resource %d\n", rcv_buffer.mtype, -rcv_buffer.message);
       }
-
-    
     }
 
     // check if it is time to print resource table
@@ -193,17 +197,17 @@ int main(int argc, char *argv[])
   {
     printf("signal interrupted operation shutting down.\n");
     printf("%u:%09u\n", sysClock->sec, sysClock->nano);
-    /*// sighandler ended loop send SIGTERM to children
-    for (int i = 0; i < p_table_size; i++)
+    // sighandler ended loop send SIGTERM to children
+    for (int i = 0; i < PTSize; i++)
     {
       if (1 == processTable[i].occupied)
       {
         kill(processTable[i].pid, SIGTERM);
         waitpid(processTable[i].pid, NULL, 0);
         remove_process_from_table(processTable, i);
-        // processTable[i].occupied = 0;
+        processTable[i].occupied = 0;
       }
-    }*/
+    }
   }
 
   /*---------------end interrupt construction------------------------------------------------------------------------------*/
@@ -378,7 +382,7 @@ static void my_handler(int s)
 
 void deallocateProcessResources(Allocation_Table *released, Allocation_Table *available)
 {
-  for (int i = 0; i, released->size; i++)
+  for (int i = 0; i < released->size; i++)
   {
     available->max[i] += released->max[i];
     released->max[i] = 0;

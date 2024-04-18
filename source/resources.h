@@ -14,11 +14,11 @@
 #include <stdio.h>
 
 static int maxResource = 20;
-static int resourceListSize = 10;
+static const int resourceListSize = 10;
 
 typedef struct {
   int size;
-  int max[20];
+  int max[10];
 } Allocation_Table;
 
 void initialize_max_allocation_table(Allocation_Table*);

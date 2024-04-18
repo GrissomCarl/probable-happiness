@@ -9,10 +9,10 @@
 */
 
 #include "user_process.h"
-
+ int termination = 0;
 int main(int argc, char const *argv[])
 {
-  printf("user process started");
+  printf("up: user process started\n");
   srand(getpid());
 
   // set up interrupt signals
@@ -26,6 +26,7 @@ int main(int argc, char const *argv[])
   int clkShmId = attach_shm(CLKSHMKEY, sizeof(My_Timer));
   if (-1 == clkShmId)
   {
+    printf("failed to attach sysClock\n");
     return EXIT_FAILURE;
   }
 
@@ -36,6 +37,7 @@ int main(int argc, char const *argv[])
   int resShmId = attach_shm(RESSHMKEY, sizeof(Allocation_Table));
   if (-1 == resShmId)
   {
+    printf("failed to attach max resource list\n");
     return EXIT_FAILURE;
   }
 
@@ -47,16 +49,18 @@ int main(int argc, char const *argv[])
   key_t key = get_message_queue_key(fp);
   if (-1 == key)
   {
+    printf("failed to get msq key\n");
     return EXIT_FAILURE;
   }
   int msqid = attach_message_queue(key);
   if (-1 == msqid)
   {
+    printf("failed to get msqid\n");
     return EXIT_FAILURE;
   }
 
-  Msg_Buffer *sndBuffer;
-  Msg_Buffer *rcvBuffer;
+  Msg_Buffer sndBuffer;
+  Msg_Buffer rcvBuffer;
 
   My_Timer currentTime = copy_timer(currentTime);
   // set random termination timer
@@ -79,17 +83,18 @@ int main(int argc, char const *argv[])
     maxAvailableResources += maxResourcesList->max[i];
   }
 
-  sndBuffer->mtype = getppid();
-
+  sndBuffer.mtype = getppid();
+  printf("up: starting main loop\n");
   /*-------------main loop construction -----------------------------------------*/
-  int termination = 0;
+ 
   int contactParent = 0;
   do
   {
     currentTime = copy_timer(currentTime);
+    printf("up: %u:%09u\n", currentTime.sec, currentTime.nano);
     int requestedResource = request_random_resource(resourcesAcquired, *maxResourcesList);
     int releasedResource = release_random_resource(resourcesAcquired);
-    int requesting = -1;
+    int state = -1;
     int terminationRoll = get_random(0, 100);
     int requestRoll = get_random(0, 100);
     int nextRequestBoundRoll = get_random(0, bound);
@@ -115,54 +120,50 @@ int main(int argc, char const *argv[])
     {
       if (0 == resourcesAllocated)
       { // we dont hold any resources, request a resource
-        printf("no maxResourcesList, requesting resource:");
-        requesting = 1;
+        printf("no maxResourcesList, requesting resource:\n");
+        state = 1;
       }
       else if (maxAvailableResources == resourcesAllocated)
       {
         // we hold all the resources, release a resource
         printf("all maxResourcesList allocated releasing resource\n");
-        requesting = 0;
+        state = 0;
       }
       // we can request or
       else if (requestBound >= requestRoll)
       { // we are requesting a new resource
         // request resource
-        printf("requesting resource:");
-        requesting = 1;
+        printf("requesting resource:\n");
+        state = 1;
       }
       else
       { // we are not requesting so we are releasing a resource
         // release resource
-        printf("releasing resource:");
-        requesting = 0;
+        printf("releasing resource:\n");
+        state = 0;
       }
-      
       add_nanoseconds(&requestTimer, nextRequestBoundRoll);
-
-      if (requesting)
-      {
-        sndBuffer->message = requestedResource;
-      }
-      else
-      {
-        sndBuffer->message = -(releasedResource);
-      }
-      
-      send_message(msqid, sndBuffer);
-
+    }
+    if (1 == state)
+    {
+      sndBuffer.message = requestedResource;
+      send_message(msqid, &sndBuffer);
       int rcv = msgrcv(msqid, &rcvBuffer, sizeof(Msg_Buffer), getpid(), 0);
-      
-      if (requesting)
-      {
-        resourcesAcquired.max[requestedResource]++;
-        resourcesAllocated++;
-      }
-      else
-      {
-        resourcesAcquired.max[releasedResource]--;
-        resourcesAllocated--;
-      }
+      resourcesAcquired.max[requestedResource]++;
+      resourcesAllocated++;
+      state = -1;
+    }
+    else if (0 == state)
+    {
+      sndBuffer.message = -(releasedResource);
+      send_message(msqid, &sndBuffer);
+      resourcesAcquired.max[releasedResource]--;
+      resourcesAllocated--;
+      state = -1;
+    }
+    else
+    {
+      ;
     }
 
   } while (!termination);
@@ -194,11 +195,10 @@ static int user_process_setup_interrupt(void)
 // signal handler handler
 static void my_handler(int s)
 {
-  extern int interrupted;
   // handler will end loop
   int errsave;
   errsave = errno;
-  interrupted = 1;
+  termination = 1;
   errno = errsave;
 }
 

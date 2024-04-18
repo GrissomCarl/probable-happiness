@@ -15,11 +15,9 @@ void initialize_process_table(PCB *processTable, int p_table_size)
   {
     processTable[i].pid = 0;
     processTable[i].occupied = 0;
-    processTable[i].blocked = 0;
     processTable[i].startSeconds = 0;
     processTable[i].startNano = 0;
-    processTable[i].eventBlockedUntilSec = 0;
-    processTable[i].eventBlockedUntilNano = 0;
+    initialize_empty_allocation_table(&processTable[i].resources);
   }
 }
 
@@ -36,8 +34,6 @@ void remove_process_from_table(PCB *processTable, int index) {
 
 void block_process_in_table(PCB *processTable, int index, pid_t pid, unsigned sec, unsigned nano) {
   processTable[index].blocked = 1;
-  processTable[index].eventBlockedUntilSec = sec;
-  processTable[index].eventBlockedUntilNano = nano;
 }
 
 int print_process(PCB process) {
@@ -45,11 +41,9 @@ int print_process(PCB process) {
   int pid = process.pid;        
   int strtSec = process.startSeconds; 
   int strtNano = process.startNano;    
-  int blocked = process.blocked;      
-  int bUnSec = process.eventBlockedUntilSec;   
-  int bUnNano = process.eventBlockedUntilNano;  
-  char *format = "pid: %d occupied: %d start time: %u:%09u blocked: %d blocked until: %u:%09u\n";
-  printf(format, pid, occupied, strtSec, strtNano, blocked, bUnSec, bUnNano);
+  int blocked = process.blocked;
+  char *format = "pid: %d occupied: %d start time: %u:%09u blocked: %d\n";
+  printf(format, pid, occupied, strtSec, strtNano, blocked);
   return 1;
 }
 

@@ -3,11 +3,10 @@
   Date:	04/03/2024
   Filename:	user_process.c
 
-  Description: user process created by oss requests and releases resources form
+  Description: user process created by oss requests and releases maxResourcesList form
   oss.
 
 */
-
 
 #include "user_process.h"
 
@@ -41,7 +40,7 @@ int main(int argc, char const *argv[])
   }
 
   // attach resource list
-  Allocation_Table *resources = (Allocation_Table *)(shmat(resShmId, 0, 0));
+  Allocation_Table *maxResourcesList = (Allocation_Table *)(shmat(resShmId, 0, 0));
 
   // set up message queue
   char *fp = "msq_queue.txt";
@@ -71,109 +70,112 @@ int main(int argc, char const *argv[])
   // add the request time to current time to get next request time
   add_nanoseconds(&requestTimer, (unsigned long)requestBound);
   int resourcesAllocated = 0;
-  Allocation_Table resourcesLeft = copy_allocation_table(*resources);
+  Allocation_Table resourcesAcquired;
+  initialize_empty_allocation_table(&resourcesAcquired);
 
-  int maxAvailableResources;
-/*-------------main loop construction -----------------------------------------*/
-int termination = 0;
-do 
+  int maxAvailableResources = 0;
+  for (int i = 0; i < maxResourcesList->size; i++)
+  {
+    maxAvailableResources += maxResourcesList->max[i];
+  }
+
+  sndBuffer->mtype = getppid();
+
+  /*-------------main loop construction -----------------------------------------*/
+  int termination = 0;
+  int contactParent = 0;
+  do
   {
     currentTime = copy_timer(currentTime);
+    int requestedResource = request_random_resource(resourcesAcquired, *maxResourcesList);
+    int releasedResource = release_random_resource(resourcesAcquired);
+    int requesting = -1;
+    int terminationRoll = get_random(0, 100);
+    int requestRoll = get_random(0, 100);
+    int nextRequestBoundRoll = get_random(0, bound);
+
     // termination check
     if (ta_greater_than_equal_tb(terminationCheck, currentTime))
     { // time to check for termination
-      if (terminateChance >= get_random(1, 100))
+      if (terminateChance >= terminationRoll)
       {
         termination = 1;
-        sndBuffer->message = -1;
         printf("self termination: %u:%09u\n", currentTime.sec, currentTime.nano);
-      }
-      else if (0 == resourcesAllocated)
-      { // we dont hold any resources make request
-        printf("no resources, requesting resource:");
-        sndBuffer->message = request_random_resource(resourcesLeft);
-      
-      }else if (maxAvailableResources == resourcesAllocated) {
-        printf("all resources allocated releasing resource\n");
-        sndBuffer->message = release_random_resource(resourcesLeft);
-      }
-      // we do have resources check if we are making a request
-      else if (requestBound >= get_random(0, 100))
-      { // we are requesting a new resource
-        // request resource
-        printf("requesting resource:");
-        sndBuffer->message = request_random_resource(resourcesLeft);
+        break;
       }
       else
-      { // we are not requesting so we are releasing a resource
-        // release resource
-        printf("releasing resource:");
-        sndBuffer->message = release_random_resource(resourcesLeft);
-      }
-      add_nanoseconds(&terminationCheck, termCheckIncrement);
-      add_nanoseconds(&requestTimer, (unsigned long)get_random(0, bound));
-      
-      send_message(msqid, sndBuffer);
-      int rcv = msgrcv(msqid, &rcvBuffer, sizeof(Msg_Buffer), getpid(), 0);
-      if (0 > sndBuffer->message) {
-        resourcesLeft.max[(-(sndBuffer->message) - 'a')]++;
-        resourcesAllocated--;
-      } else {
-        resourcesLeft.max[(sndBuffer->message) - 'a']--;
-        resourcesAllocated++;
+      {
+        add_nanoseconds(&terminationCheck, termCheckIncrement);
+        // time to request or release
+        contactParent = 1;
       }
     }
-    
-    if (ta_greater_than_equal_tb(requestTimer, currentTime))
+
+    if (ta_greater_than_equal_tb(requestTimer, currentTime) || contactParent)
     {
       if (0 == resourcesAllocated)
-      { // we dont hold any resources make request
-        printf("no resources, requesting resource:");
-        sndBuffer->message = request_random_resource(resourcesLeft);
-      
-      }else if (maxAvailableResources == resourcesAllocated) {
-        printf("all resources allocated releasing resource\n");
-        
+      { // we dont hold any resources, request a resource
+        printf("no maxResourcesList, requesting resource:");
+        requesting = 1;
       }
-      // we do have resources check if we are making a request
-      else if (requestBound >= get_random(0, 100))
+      else if (maxAvailableResources == resourcesAllocated)
+      {
+        // we hold all the resources, release a resource
+        printf("all maxResourcesList allocated releasing resource\n");
+        requesting = 0;
+      }
+      // we can request or
+      else if (requestBound >= requestRoll)
       { // we are requesting a new resource
-
         // request resource
         printf("requesting resource:");
-        sndBuffer->message = request_random_resource(resourcesLeft);
+        requesting = 1;
       }
       else
       { // we are not requesting so we are releasing a resource
         // release resource
         printf("releasing resource:");
-        sndBuffer->message = release_random_resource(resourcesLeft);
+        requesting = 0;
       }
-      requestBound = get_random(0, bound);
-      add_nanoseconds(&requestTimer, (unsigned long)requestBound);
       
-        send_message(msqid, sndBuffer);
+      add_nanoseconds(&requestTimer, nextRequestBoundRoll);
+
+      if (requesting)
+      {
+        sndBuffer->message = requestedResource;
+      }
+      else
+      {
+        sndBuffer->message = -(releasedResource);
+      }
+      
+      send_message(msqid, sndBuffer);
+
       int rcv = msgrcv(msqid, &rcvBuffer, sizeof(Msg_Buffer), getpid(), 0);
-      if (0 > sndBuffer->message) {
-        resourcesLeft.max[(-(sndBuffer->message) - 'a')]++;
-        resourcesAllocated--;
-      } else {
-        resourcesLeft.max[(sndBuffer->message) - 'a']--;
+      
+      if (requesting)
+      {
+        resourcesAcquired.max[requestedResource]++;
         resourcesAllocated++;
+      }
+      else
+      {
+        resourcesAcquired.max[releasedResource]--;
+        resourcesAllocated--;
       }
     }
 
   } while (!termination);
 
-/*-------------end loop construction -----------------------------------------*/
-  
+  /*-------------end loop construction -----------------------------------------*/
+
   // detached shared memory
   if (-1 == shmdt(sysClock))
   {
     perror("shmdt failed to detach clock shared memory");
   }
 
-  if (-1 == shmdt(resources))
+  if (-1 == shmdt(maxResourcesList))
   {
     perror("shmdt failed to detach resource shared memory");
   }
@@ -189,7 +191,6 @@ static int user_process_setup_interrupt(void)
   return (sigemptyset(&act.sa_mask) || sigaction(SIGTERM, &act, NULL));
 }
 
-
 // signal handler handler
 static void my_handler(int s)
 {
@@ -201,42 +202,34 @@ static void my_handler(int s)
   errno = errsave;
 }
 
-
-/* 
-void main_loop()
+int request_random_resource(Allocation_Table held, Allocation_Table max)
 {
-  
-} // end while
- */
-
-
-int request_random_resource(Allocation_Table a) {
   int available = 0;
   int request = -1;
-  do {
-    request = (int)get_random(0, a.size);
-    if (1 < a.max[request]) {
+  for (int i = 0; i < held.size; i++)
+  {
+    request = (int)get_random(0, held.size);
+    if (max.max[i] > held.max[request])
+    {
       available = 1;
       break;
     }
-  } while (!available);
-  
-  return (request + (int)'a');
+  }
+  return request;
 }
 
-
-int release_random_resource(Allocation_Table a) {
+int release_random_resource(Allocation_Table held)
+{
   int available = 0;
   int release = -1;
-  do {
-    release = (int)get_random(0, a.size);
-    if (20 > a.max[release]) {
+  for (int i = 0; i < held.size; i++)
+  {
+    release = (int)get_random(0, held.size);
+    if (0 < held.max[release])
+    {
       available = 1;
       break;
     }
-  } while (!available);
-  
-  return -(release + (int)'a');
+  }
+  return release;
 }
-
-

@@ -15,14 +15,15 @@
 #include <sys/types.h>
 #include <unistd.h>
 
+#include "resources.h"
+
 typedef struct {
-  int occupied;     // true or false
   pid_t pid;        // process id of this child
+  int occupied;     // true or false
+  int blocked;
   int startSeconds; // time when forked
   int startNano;    // time when forked
-  int blocked;      // is process blocked
-  int eventBlockedUntilSec;   // sec process will unblock
-  int eventBlockedUntilNano;  // nano sec process wil unblock
+  Allocation_Table resources;
 } PCB;
 
 void initialize_process_table(PCB *processTable, int p_table_size);

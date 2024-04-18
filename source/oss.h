@@ -22,6 +22,7 @@
 #include "my_timer.h"
 #include "shared_mem.h"
 #include "resources.h"
+#include "process_table.h"
 
 char *programName;
 
@@ -38,9 +39,11 @@ static int assign_parameter(char *s, int *set);
 static int get_options(int, char **);
 static void print_usage();
 
+static int PTSize = 20;
 
 static int oss_setup_interrupt(void);
 static int setup_itimer(void);
 static void my_handler(int s);
+void deallocateProcessResources(Allocation_Table *, Allocation_Table *);
 
 #endif

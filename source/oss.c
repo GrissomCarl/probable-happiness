@@ -4,7 +4,7 @@
   Filename:	oss.c
 
   Description: simple operating system launches processes, communicates with
-  running child processes, distributing or releasing requested resources, and 
+  running child processes, distributing or releasing requested resources, and
   checking for and eliminating deadlocks. See README for additional information.
 
 */
@@ -37,7 +37,7 @@ int main(int argc, char *argv[])
     return EXIT_FAILURE;
   }
 
-  FILE * fd = fopen(logFile, "w+");
+  FILE *fd = fopen(logFile, "w+");
   fprintf(fd, "%s", "writing to test the file what what\n");
   // message queue variables
   int msqid;
@@ -63,77 +63,131 @@ int main(int argc, char *argv[])
   int clckShmId;
   int resShmId;
 
-  // create sys timer shared memory
+  // create simulated system clock shared memory
   if (-1 == (clckShmId = create_shm(CLKSHMKEY, sizeof(My_Timer))))
   {
     printf("Failed to create My Timer shared memory\n");
     return EXIT_FAILURE;
   }
 
-  // attach shared memory
-  My_Timer *sysClock = (My_Timer *)(shmat(clckShmId, 0, 0));
-
-  // initialize clock
-  set_timer(sysClock, 0, 0);
-
-  // max resource list shared memory
-  if (-1 == (resShmId = create_shm(RESSHMKEY, sizeof(Max_Allocation_Table))))
+  // create max resource list shared memory
+  if (-1 == (resShmId = create_shm(RESSHMKEY, sizeof(Allocation_Table))))
   {
     printf("Failed to create Max Allocation Table shared memory\n");
     return EXIT_FAILURE;
   }
-  Max_Allocation_Table *maxAllocation = (Max_Allocation_Table *)shmat(resShmId, 0, 0); 
+
+  // attach shared memory
+  My_Timer *sysClock = (My_Timer *)(shmat(clckShmId, 0, 0));
+  // initialize simulated system clock
+  set_timer(sysClock, 0, 0);
+
+  // attach max allocation table shared memory
+  Allocation_Table *maxAllocation = (Allocation_Table *)shmat(resShmId, 0, 0);
   initialize_max_allocation_table(maxAllocation);
 
-  pid_t pid = fork();
-  if (0 == pid) {
-    printf("forking and executing");
-    execlp("./user_process", "./user_process", NULL);
-  } 
+  Allocation_Table allocatedResources;
+  initialize_empty_allocation_table(&allocatedResources);
 
-/*-----------------------main loop construction---------------------------------------------------------------------------*/
+  // create process table
+  PCB processTable[PTSize];
+  initialize_process_table(processTable, PTSize);
+
+  char *childProcess = "./user_process";
+
+  pid_t pid = fork();
+  if (0 == pid)
+  {
+    execlp(childProcess, childProcess, NULL);
+  }
+
+  add_process_to_table(processTable, 0, pid, 0, 0);
+  int processesToLaunched = numberOfProcesses - 1;
+  int currentSimultaneous = 1;
+  int nextProcessIndex = 1;
+  // create clock for checking when new processes can be launched
+  My_Timer nextProcessLaunchTime;
+  set_timer(&nextProcessLaunchTime, 0, launchInterval);
+  int blockedProcesses;
+
+  // print status
+
+  /*-----------------------main loop construction---------------------------------------------------------------------------*/
 
   // while still children to launch or in the system
   while (!interrupted)
   {
     increment_timer(sysClock);
 
-    {//check to see if child termed
-    // non blocking wait
-    // if child termed 
-    // release resources
+    // non blocking wait check to see if child termed
+    int termedProcess = waitpid(-1, NULL, WNOHANG);
+    if (0 < termedProcess)
+    { // if child termed remove from process table and release resources
+      printf("child process termed release resources");
+      int termedIndex = find_process_index(processTable, termedProcess, PTSize);
+      deallocateProcessResources(&processTable[termedIndex].resources, &allocatedResources);
+      remove_process_from_table(processTable, termedIndex);
     }
 
-
-    {//determine if child should be launched 
-    }
+    // determine if child can be launched or unblocked
+    if ((currentSimultaneous < numberOfSimultaneousProcesses) && processesToLaunched)
     { // can we unblock a blocked process waiting for resources
-
+      if (blockedProcesses)
+      {
+      }
+      else if (ta_greater_than_equal_tb(nextProcessLaunchTime, *sysClock))
+      {
+        pid_t pid = fork();
+        if (0 == pid)
+        {
+          execlp(childProcess, childProcess, NULL);
+        }
+        add_process_to_table(processTable, nextProcessIndex, pid, sysClock->sec, sysClock->nano);
+        processesToLaunched -= 1;
+        currentSimultaneous += 1;
+        nextProcessIndex = get_empty_process(processTable, nextProcessIndex, PTSize);
+        add_nanoseconds(&nextProcessLaunchTime, launchInterval);
+      }
     }
-    {// check for messages from children
-      
+
+    // check for messages from children
+    if (-1 == msgrcv(msqid, &rcv_buffer, sizeof(rcv_buffer.message), 0, IPC_NOWAIT))
+    {
+      if (errno != ENOMSG)
+      {
+        printf("Got an error from msgrcv\n");
+        perror("msgrcv");
+        exit(1);
+      }
     }
-    {// if message from child 
-      // if resource request 
-      // if release
+    else
+    { // message from child
+      if (0 < rcv_buffer.message)
+      { //  resource request
+        printf("process: %ld requesting resource %d\n", rcv_buffer.mtype, rcv_buffer.message);
+      }
+      else if (0 > rcv_buffer.message)
+      { //  resource release
+        printf("process: %ld releasing resource %d\n", rcv_buffer.mtype, -rcv_buffer.message);
+      }
+
+    
     }
 
-    {// check if it is time to print resource table
+    // check if it is time to print resource table
+
+    { // is it time to run deadlock detection
     }
 
-    {// is it time to run deadlock detection
-
-    }
-
-    {// is there a deadlock
+    { // is there a deadlock
       // term processes
     }
 
   } // end while (RUN)
 
-/*-------------------end main loop construction--------------------------------------------------------------------------*/
+  /*-------------------end main loop construction--------------------------------------------------------------------------*/
 
-/*----------------interrupt under construction---------------------------------------------------------------------------*/
+  /*----------------interrupt under construction---------------------------------------------------------------------------*/
   // check if signal ended looped
   if (1 == interrupted)
   {
@@ -152,9 +206,7 @@ int main(int argc, char *argv[])
     }*/
   }
 
-/*---------------end interrupt construction------------------------------------------------------------------------------*/
-
-
+  /*---------------end interrupt construction------------------------------------------------------------------------------*/
 
   fclose(fd);
 
@@ -187,8 +239,7 @@ int main(int argc, char *argv[])
 
   return EXIT_SUCCESS;
 
-} /* end main */ 
-
+} /* end main */
 
 void print_usage()
 {
@@ -200,7 +251,7 @@ void print_usage()
   fprintf(stderr, "\t%s\n", "i -- intervalInMsToLaunchChildren: the minimum amount of time in milliseconds between child processes being launched. Valid values are 0 - 1000");
   fprintf(stderr, "\t%s %s %s\n", "f -- logfile: the path to log file where", programName, "output is written in addition to stdout");
   fprintf(stderr, "\t\t%s\n\n", "log file has a path limit of 100 chars.");
-  fprintf(stderr, "%s %s ", programName, "has a runtime limit of 60 real world seconds. Clock time reported by");
+  fprintf(stderr, "%s %s ", programName, "has a runtime limit of 5 real world seconds. Clock time reported by");
   fprintf(stderr, "%s %s\n\n", programName, "is an estimated and not accurate with a real world clock.\n");
 }
 
@@ -325,39 +376,44 @@ static void my_handler(int s)
   errno = errsave;
 }
 
+void deallocateProcessResources(Allocation_Table *released, Allocation_Table *available)
+{
+  for (int i = 0; i, released->size; i++)
+  {
+    available->max[i] += released->max[i];
+    released->max[i] = 0;
+  }
+}
 
-void main_loop(){
+void main_loop()
+{
   // while still children to launch or in the system
   while (1)
   {
-    {//check to see if child termed
-    // non blocking wait
-    // if child termed 
-    // release resources
+    { // check to see if child termed
+      // non blocking wait
+      // if child termed
+      // release resources
     }
 
-
-    {//determine if child should be launched 
+    { // determine if child should be launched
     }
     { // can we unblock a blocked process waiting for resources
-
     }
-    {// check for messages from children
-      
+    { // check for messages from children
     }
-    {// if message from child 
-      // if resource request 
+    { // if message from child
+      // if resource request
       // if release
     }
 
-    {// check if it is time to print resource table
+    { // check if it is time to print resource table
     }
 
-    {// is it time to run deadlock detection
-
+    { // is it time to run deadlock detection
     }
 
-    {// is there a deadlock
+    { // is there a deadlock
       // term processes
     }
 
@@ -378,5 +434,4 @@ void main_loop(){
       }
     }*/
   }
-
 }

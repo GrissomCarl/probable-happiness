@@ -31,6 +31,8 @@ static const int terminateChance = 7;
 
 static int user_process_setup_interrupt(void);
 static void my_handler(int s);
+int request_random_resource(Allocation_Table, Allocation_Table);
+int release_random_resource(Allocation_Table);
 
 
 #endif

@@ -9,7 +9,9 @@
 */
 
 #include "user_process.h"
- int termination = 0;
+
+int termination = 0;
+
 int main(int argc, char const *argv[])
 {
   printf("up: user process started\n");

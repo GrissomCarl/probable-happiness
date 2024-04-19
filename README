@@ -1,5 +1,15 @@
 # CMP SCI 4760 Project 5 Deadlocks Carl Grissom
 
+The program does not work as expected. I am not erasing shared memory correctly
+I am not sure why. In addition the user process can not attach the sysClock shared memory
+and exits. I think I wasted a lot of my time trying to fix things that I did not like with
+the functions I wrote previously. I tried to rewrite user_process and oss from scratch, but
+still tried to use the other support code and I think that was a mistake.
+
+Anyway while debugging shared memory and messaging between oss and a single child I keep
+running into shared memory issues and don't know why I was not able to progress further
+than that.
+
 The purpose of this project is to simulate an operating systems deadlock detection
 and recover processes. Operating System Simulator (OSS) will create and fork child
 processes from the user_process executable. user_process will request resources
@@ -12,13 +22,9 @@ New processes will be launched at least i ms apart. Output from OSS will be writ
 to a log file and the terminal, while the output from the forked user_process will
 only be written to the terminal.
 
-
-
-Example usage:  ./oss -n5 -s3 -i500 -f log.txt
+Example usage: ./oss -n5 -s3 -i500 -f log.txt
 
 In the above example usage oss will fork 3 processes 500ms apart, as processes end,
-or get blocked oss will launch additional process until 5 processes have been launched, 
-with no more than 3 active processes at once. Blocked processes are not included in the 
+or get blocked oss will launch additional process until 5 processes have been launched,
+with no more than 3 active processes at once. Blocked processes are not included in the
 simultaneous process count.
-
-Example log file output can be seen in "LoggingExample".

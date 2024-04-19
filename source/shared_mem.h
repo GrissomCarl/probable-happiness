@@ -17,8 +17,8 @@
 #include <sys/ipc.h>
 #include <unistd.h>
 
-#define CLKSHMKEY 150850
-#define RESSHMKEY 110101
+#define CLKSHMKEY 101979
+#define RESSHMKEY 197901
 #define MEMORY_PERMS  0744
 #define MESSAGE_PERMS 0644
 

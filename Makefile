@@ -1,0 +1,20 @@
+CC = gcc
+CFLAGS = -g3
+SPREFIX = source/
+TPREFIX = tests/
+SCRIPT = scrpits/
+
+.PHONY: all
+all: oss.o user_process.o
+	$(CC) $(CFLAGS) -o oss oss.o
+	$(CC) $(CFLAGS) -o user_process user_process.o
+
+oss.o: $(SPREFIX)oss.c $(SPREFIX)oss.h
+	$(CC) $(CFLAGS) -c $(SPREFIX)oss.c
+
+user_process.o: $(SPREFIX)user_process.c $(SPREFIX)user_process.h
+	$(CC) $(CFLAGS) -c $(SPREFIX)user_process.c
+
+.PHONY: clean
+clean:
+	/bin/rm -f *.o oss user_process

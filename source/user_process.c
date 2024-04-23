@@ -21,6 +21,18 @@ int getRequest()
   return request;
 }
 
+int going_to_terminate()
+{
+  int termination = getRandom(0, 2);
+  return termination;
+}
+
+int requests_before_term_check()
+{
+  int numRequests = getRandom(900, 1101);
+  return numRequests;
+}
+
 int getPage()
 {
   int page = getRandom(0, 64);
@@ -36,7 +48,7 @@ int getOffset()
 int determineReadWrite()
 {
   int type = 0;
-  int temp = getRandom(0, 5);
+  int temp = getRandom(0, 6);
   if (temp > 1)
   {
     type = 1;

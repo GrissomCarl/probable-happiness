@@ -15,6 +15,12 @@ oss.o: $(SPREFIX)oss.c $(SPREFIX)oss.h
 user_process.o: $(SPREFIX)user_process.c $(SPREFIX)user_process.h
 	$(CC) $(CFLAGS) -c $(SPREFIX)user_process.c
 
+test_up.o: $(TPREFIX)test_up.c $(SPREFIX)user_process.c $(SPREFIX)user_process.h
+	$(CC) $(CFLAGS) -c $(TPREFIX)test_up.c
+
+test_up: test_up.o
+	$(CC) $(CFLAGS) -o test_up test_up.o
+
 .PHONY: clean
 clean:
 	/bin/rm -f *.o oss user_process

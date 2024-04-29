@@ -10,7 +10,64 @@
 #ifndef OSS_H
 #define OSS_H
 
+#include <errno.h>
+#include <limits.h>
+#include <signal.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <sys/ipc.h>
+#include <sys/msg.h>
+#include <sys/shm.h>
+#include <sys/time.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
+#include "my_timer.h"
+#include "process_table.h"
+
+
+#define _ClockKEY_ 867530
+#define _RunTime_ 10;
+
+typedef struct
+{
+  long mtype;
+  int pid;
+  int rtype;
+  int message;
+} Msg_Buffer;
+
+
+enum terminated
+{
+  false,
+  true
+};
+
+static int msqid;
+static int clockShmID;
+My_Timer *systemClock;
+FILE *logFile;
+
+int maxProcesses;
+int maxSimultaneous;
+int launchInterval;
+
+/* Signal Functions */
+static void my_handler(int s);
+static int setup_interrupt(void);
+static int setup_itimer(void);
+
+/* IPC Functions */
+static int create_shm();
+static key_t get_message_queue_key(char *);
+static int create_message_queue(key_t);
+static int send_message(Msg_Buffer *);
+
+/* OSS support functions */
+int launch_new_process(int, int);
+
+void print_status_update();
 
 #endif

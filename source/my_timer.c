@@ -14,11 +14,13 @@ My_Timer copy_timer(My_Timer copy)
   return copy;
 }
 
-void increment_timer(My_Timer *a) {
-  a->nano += 1;
-  if (a->nano == BILLION) {
+void increment_timer(My_Timer *a, int inc) {
+  int perviousNano = a->nano;
+  a->nano = ((a->nano + inc)%BILLION);
+  if (a->nano < perviousNano)
+  { // clock rolled over during increment
+    // increase seconds
     a->sec += 1;
-    a->nano = 0;
   } 
 }
 

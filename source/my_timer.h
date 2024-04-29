@@ -12,8 +12,9 @@
 
 #include <limits.h>
 
-#define BILLION 1000000000ull
-#define MILLION    1000000ull
+#define BILLION       1000000000ull
+#define HALF_BILLION   500000000ull
+#define MILLION          1000000ull
 
 
 
@@ -22,7 +23,7 @@ typedef struct {
   unsigned nano;
 } My_Timer;
 
-void increment_timer(My_Timer *);
+void increment_timer(My_Timer *, int);
 
 void set_timer(My_Timer *, unsigned, unsigned);
 void add_seconds(My_Timer *, unsigned);

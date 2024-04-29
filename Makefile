@@ -5,21 +5,18 @@ TPREFIX = tests/
 SCRIPT = scrpits/
 
 .PHONY: all
-all: oss_main.o oss.o user_main.o my_timer.o user_process.o
-	$(CC) $(CFLAGS) -o oss oss_main.o oss.o 
-	$(CC) $(CFLAGS) -o user_process user_main.o user_process.o my_timer.o
-
-oss_main.o: $(SPREFIX)oss_main.c $(SPREFIX)oss.h $(SPREFIX)shared.h $(SPREFIX)my_timer.h
-	$(CC) $(CFLAGS) -c $(SPREFIX)oss_main.c
+all: oss.o my_timer.o user_process.o process_table.o memory.o
+	$(CC) $(CFLAGS) -o oss oss.o my_timer.o process_table.o mmeory.o
+	$(CC) $(CFLAGS) -o user_process user_process.o my_timer.o
 
 oss.o: $(SPREFIX)oss.c $(SPREFIX)oss.h
 	$(CC) $(CFLAGS) -c $(SPREFIX)oss.c
 
-user_main.o:	$(SPREFIX)user_main.c $(SPREFIX)user_process.h $(SPREFIX)shared.h $(SPREFIX)my_timer.h
-	$(CC) $(CFLAGS) -c $(SPREFIX)user_main.c 
-
 user_process.o: $(SPREFIX)user_process.c $(SPREFIX)user_process.h
 	$(CC) $(CFLAGS) -c $(SPREFIX)user_process.c
+
+process_table.o: $(SPREFIX)process_table.c $(SPREFIX)process_table.h $(SPREFIX)memory.h
+	$(CC) $(CFLAGS) -c $(SPREFIX)process_table.c
 
 my_timer.o: $(SPREFIX)my_timer.c $(SPREFIX)my_timer.h
 	$(CC) $(CFLAGS) -c $(SPREFIX)my_timer.c

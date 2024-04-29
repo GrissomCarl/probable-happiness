@@ -1,0 +1,30 @@
+___________________Frame Table________________________
+| Frame | Occupied |   PID   | DB | SCB | Next Frame |
+|   0   |     0    |    0    |  0 |  0  |     *      |
+...
+|  254  |          |         |    |     |            |
+|__256__|__________|_________|____|_____|____________|
+  %0.3d       %d     %.07ld    %d   %d        %c  
+_
+_______________________Process 0000000 Page Table_____________________________
+| 000 | 001 | 002 | 003 | 004 | 005 | 006 | 007 | 008 | 009 | 010 | 011 | 012 |
+| 013 | 001 | 002 | 003 | 004 | 005 | 006 | 007 | 008 | 009 | 010 | 011 | 025 |
+| 026 | 001 | 002 | 003 | 004 | 005 | 006 | 007 | 008 | 009 | 010 | 011 | 038 |
+| 039 | 001 | 002 | 003 | 004 | 005 | 006 | 007 | 008 | 009 | 010 | 011 | 051 |
+| 052 | 001 | 002 | 003 | 004 | 005 | 006 | 007 | 008 | 009 | 010 | 011 | 064 |
+  
+
+____________________Process Table__________________________
+|   PID   | Running | Blocked | Start Second | Start Nano |
+
+
+
+"%s: process %ld requesting read of address %d at time %u:%.09u\n"
+"%s: Address %d in Frame %d, giving data to process %ld at time %u:%.09u\n"
+"%s: process %ld requesting write of address %d at time %u:%.09u\n"
+"%s: Address %d in Frame %d, writing data to frame %d at time %u:%.09u\n"
+"%s: Address %d is not in Frame, pagefault\n"
+"%s: Clearing Frame %d and swapping in process %ld page %d\n"
+"%s: Dirty bit of Frame %d set\n"
+"%s: Indicating to process %ld that write has happened to address %d\n"
+"Current Memory Layout at time %u:%.09u\n"

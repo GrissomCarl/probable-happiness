@@ -121,9 +121,32 @@ void print_frame_page(FILE* fd, Page p) {
   fprintf(fd, format, p.occupied, p.id, p.dirtyBit, p.scBit);
 }
 
-void initialize_page_table(PageTable* pt) {
+void initialize_process_page_table(PageTable* pt) {
   pt->size = 64;
   for (int i = 0; i < pt->size; i++) {
-    initialize_page(&pt->page[i]);
+    pt->page[i] = -1;
+  }
+}
+
+void print_process_page_table(FILE* fd, PCB proc){
+  fprintf(fd, "%.*sProcess %d Page Table %.*s\n", 14, "_", proc.pid, 29, "_");
+  for (int i = 0; i < proc.page.size;  i++) {
+    fprintf(fd, "|%.5d", proc.page.page[i]);
+    if (0 == (i %13)) {
+      fprintf(fd, "|\n");
+    }
+  } 
+  fprintf(fd, "|\n");
+}
+
+void print_frame_table(FILE* fd, FrameTable ft) {
+  fprintf(fd,"%.*sFrame Table%.*s\n", 19, "_", 24, " ");
+  fprintf(fd, "| Frame | Occupied |   PID   | DB | SCB | Next Frame |\n");
+  char* format = "|  %.3d  |     %d    |%.7ld |  %d |  %d  |%.5%s%c%.6%s|\n";
+  char nfc = ' '; // next frame char
+  for (int i = 0; i < ft.size; i++){
+    nfc = (i == ft.nextFrame) ? '*':' ';
+    Page p = ft.page[i];
+    fprintf(fd, format, i, p.id, p.dirtyBit, p.scBit, nfc);
   }
 }

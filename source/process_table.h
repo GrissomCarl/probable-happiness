@@ -19,7 +19,7 @@
 typedef struct {
   int occupied;
   int id;
-  int dirtyBit1;
+  int dirtyBit;
   int scBit;
 } Page;
 
@@ -31,6 +31,7 @@ typedef struct {
 typedef struct
 {
   int size;
+  int nextFrame;
   Page page[256];
 } FrameTable;
 
@@ -49,7 +50,6 @@ typedef struct {
   PCB process[20];
 } ProcessTable;
 
-
 void initialize_process_table(ProcessTable*);
 void add_process_to_table(ProcessTable*, PCB);
 void remove_process_from_table(ProcessTable*, int);
@@ -61,6 +61,7 @@ int find_process_index(ProcessTable, pid_t);
 void initialize_page(Page*);
 void initialize_page_table(PageTable*);
 void initialize_frame_table(FrameTable*);
+void initialize_process_page_table(PageTable* pt);
 
 void print_process_table(FILE *, ProcessTable);
 void print_process(PCB);

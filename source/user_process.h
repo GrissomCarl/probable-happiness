@@ -22,7 +22,6 @@
 #include <unistd.h>
 
 #include "my_timer.h"
-#include "shared.h"
 #include "user_process.h"
 
 #define _ClockKEY_ 867530

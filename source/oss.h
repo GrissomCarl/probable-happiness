@@ -66,8 +66,8 @@ static int create_message_queue(key_t);
 static int send_message(Msg_Buffer *);
 
 /* OSS support functions */
+PCB create_new_process(int, My_Timer);
 int launch_new_process(int, int);
-
 void print_status_update();
 
 #endif

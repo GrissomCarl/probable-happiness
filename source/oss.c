@@ -11,6 +11,10 @@
 
 enum terminated notTerminated = true;
 
+int maxProcesses = 1;
+int maxSimultaneous = 1;
+int launchInterval = 400;
+
 int main(int argc, char const *argv[])
 {
 
@@ -129,12 +133,12 @@ int main(int argc, char const *argv[])
       if (1 == rcvBuffer.rtype)
       { // log read request
         char *format_1 = "%s: process %ld requesting read of address %d at time %u:%.09u\n";
-        fprintf(stdout, format_1, rcvBuffer.pid, rcvBuffer.message, systemClock->sec, systemClock->nano);
+        fprintf(stdout, format_1, argv[0], rcvBuffer.pid, rcvBuffer.message, systemClock->sec, systemClock->nano);
         
         if (-1 == ftIndex)
         { // log pagefault
           char *format_2 = "%s: Address %d is not in Frame, pagefault\n";
-          fprintf(stdout, format_2, argv[0]);
+          fprintf(stdout, format_2, argv[0], rcvBuffer.message);
           // add process to blocked queue
           // blockedQueue[blockedQueueTail] = &pt.process[ptIndex];
           char *format_9 = "%s: Clearing Frame %d and swapping in process %ld page %d\n";
@@ -143,9 +147,10 @@ int main(int argc, char const *argv[])
           ft.page[ft.nextFrame].id = rcvBuffer.pid;
           sndBuffer.mtype = rcvBuffer.pid;
           sndBuffer.message = 1;
+          ft.nextFrame += 1;
           send_message(&sndBuffer);
           char *format_10 = "%s: Address %d in Frame %d, giving data to process %ld at time %u:%.09u\n";
-          fprintf(stdout, format_10,argv[0], rcvBuffer.message, ftIndex, rcvBuffer.pid, systemClock->sec, systemClock->nano);
+          fprintf(stdout, format_10, argv[0], rcvBuffer.message, ftIndex, rcvBuffer.pid, systemClock->sec, systemClock->nano);
         
         }
         else
@@ -176,6 +181,7 @@ int main(int argc, char const *argv[])
           ft.page[ft.nextFrame].occupied = 1;
           ft.page[ft.nextFrame].dirtyBit = 1;
           ft.page[ft.nextFrame].id = rcvBuffer.pid;
+          ft.nextFrame += 1;
           sndBuffer.mtype = rcvBuffer.pid;
           sndBuffer.message = 1;
           send_message(&sndBuffer);

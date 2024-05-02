@@ -50,9 +50,7 @@ static int clockShmID;
 My_Timer *systemClock;
 FILE *logFile;
 
-int maxProcesses;
-int maxSimultaneous;
-int launchInterval;
+
 
 /* Signal Functions */
 static void my_handler(int s);

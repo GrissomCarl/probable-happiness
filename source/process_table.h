@@ -52,7 +52,7 @@ typedef struct {
 
 typedef struct {
   int index;
-  int page;
+  int address;
   int request;
   int unblockSec;
   int unblockNano;
@@ -80,7 +80,6 @@ void initialize_page_table(PageTable*);
 void initialize_frame_table(FrameTable*);
 void initialize_process_page_table(PageTable* pt);
 
-void print_process_table(FILE *, ProcessTable);
 void print_process(FILE*, PCB);
 void print_page(FILE*, Page);
 void print_process_page_table(FILE* fd, int pid, PageTable pgt[]);

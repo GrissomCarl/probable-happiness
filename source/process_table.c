@@ -28,6 +28,7 @@ void initialize_process_table(ProcessTable *p)
     p->process[i].occupied = 0;
     p->process[i].startSeconds = 0;
     p->process[i].startNano = 0;
+    p->process[i].blocked = 0;
     initialize_process_page_table(&p->process[i].page);
   }
 }
@@ -48,18 +49,19 @@ void block_process_in_table(ProcessTable *pt, pid_t pid) {
 
 int get_empty_process_index(ProcessTable pt)
 {
-  static int currentIndex = 0;
+  static int lastIndex = 0;
+  int index;
   int open = -1;
   for (int x = 0; x <= pt.size; x++)
   {
-    int i = (x + currentIndex) % pt.size;
-    if (pt.process[i].occupied == 0)
+    index = (x + lastIndex) % pt.size;
+    if (pt.process[index].occupied == 0)
     {
-      open = i;
+      open = index;
       break;
     }
   }
-  currentIndex = open;
+  lastIndex = index + 1;
   return open;
 }
 
@@ -153,12 +155,5 @@ void print_frame_table(FILE* fd, FrameTable ft) {
     nfc = (i == ft.nextFrame) ? '*':' ';
     Page p = ft.page[i];
     fprintf(fd, format, i, p.occupied, p.id, p.dirtyBit, p.scBit, nfc);
-  }
-}
-
-void print_process_table(FILE * fd, ProcessTable pt) {
-  
-  for (int i = 0; i < pt.size; i++){
-    print_process(fd, pt.process[i]);
   }
 }

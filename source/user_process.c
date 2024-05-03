@@ -84,7 +84,7 @@ int main(int argc, char const *argv[])
     send_message(&sndBuffer);
 
     /* wait for response */
-    int rcvStatus = msgrcv(msqid, &rcvBuffer, sizeof(rcvBuffer.message), getpid(), 0);
+    int rcvStatus = msgrcv(msqid, &rcvBuffer, sizeof(Msg_Buffer), getpid(), 0);
     responseTime = copy_timer(*systemClock);
     writeLogResponse(request, responseTime);
     requestCount += 1;
@@ -93,7 +93,8 @@ int main(int argc, char const *argv[])
     /* check for termination */
     if (requestCount == checkTermination)
     {
-      if (going_to_terminate)
+      int termChoice = going_to_terminate();
+      if (1 == termChoice)
       {
         fprintf(logFile, "request count: %d ... terminating\n", requestCount);
         state = terminated;
@@ -243,7 +244,14 @@ static int getRequest()
 
 static int going_to_terminate()
 {
-  int termination = getRandom(0, 2);
+  int termination = getRandom(0, 10);
+  printf("%d\n", termination);
+  if (termination < 7 ) {
+    termination = 0;
+  } else {
+    termination = 1;
+  }
+  printf("%d\n", termination);
   return termination;
 }
 

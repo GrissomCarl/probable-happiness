@@ -26,7 +26,6 @@
 #include "my_timer.h"
 #include "process_table.h"
 
-
 #define _ClockKEY_ 867530
 #define _RunTime_ 10;
 
@@ -38,19 +37,23 @@ typedef struct
   int message;
 } Msg_Buffer;
 
-
 enum terminated
 {
   false,
   true
 };
 
+enum requestFlag
+{
+  p_write = -1,
+  p_error = 0,
+  p_read = 1
+};
+
 static int msqid;
 static int clockShmID;
 My_Timer *systemClock;
 FILE *logFile;
-
-
 
 /* Signal Functions */
 static void my_handler(int s);
@@ -66,6 +69,6 @@ static int send_message(Msg_Buffer *);
 /* OSS support functions */
 PCB create_new_process(int, My_Timer);
 int launch_new_process(int, int);
-void print_status_update();
-
+void print_status_update(FILE*, ProcessTable, FrameTable);
+void print_status(FILE*, ProcessTable, FrameTable);
 #endif

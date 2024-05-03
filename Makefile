@@ -9,10 +9,10 @@ all: oss.o my_timer.o user_process.o process_table.o
 	$(CC) $(CFLAGS) -o oss oss.o my_timer.o process_table.o
 	$(CC) $(CFLAGS) -o user_process user_process.o my_timer.o
 
-oss.o: $(SPREFIX)oss.c $(SPREFIX)oss.h 
+oss.o: $(SPREFIX)oss.c $(SPREFIX)oss.h $(SPREFIX)process_table.h $(SPREFIX)my_timer.h
 	$(CC) $(CFLAGS) -c $(SPREFIX)oss.c
 
-user_process.o: $(SPREFIX)user_process.c $(SPREFIX)user_process.h
+user_process.o: $(SPREFIX)user_process.c $(SPREFIX)user_process.h $(SPREFIX)my_timer.h
 	$(CC) $(CFLAGS) -c $(SPREFIX)user_process.c
 
 process_table.o: $(SPREFIX)process_table.c $(SPREFIX)process_table.h 
@@ -29,4 +29,4 @@ test_up: test_up.o
 
 .PHONY: clean
 clean:
-	/bin/rm -f *.o oss user_process
+	/bin/rm -f *.o *_log oss user_process

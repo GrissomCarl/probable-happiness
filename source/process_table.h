@@ -16,6 +16,7 @@
 #include <unistd.h>
 
 #include "memory.h"
+
 typedef struct {
   int occupied;
   int id;
@@ -35,7 +36,6 @@ typedef struct
   Page page[256];
 } FrameTable;
 
-
 typedef struct {
   pid_t pid;        // process id of this child
   int occupied;     // true or false
@@ -50,6 +50,23 @@ typedef struct {
   PCB process[20];
 } ProcessTable;
 
+typedef struct {
+  int index;
+  int page;
+  int request;
+  int unblockSec;
+  int unblockNano;
+} BlockedProcess;
+
+typedef struct {
+  int size;
+  int head;
+  int tail;
+  BlockedProcess list[20];
+} BlockedQueue;
+
+BlockedProcess generate_blocked_process(int, int, int, int, int);
+void initialize_blocked_queue(BlockedQueue*);
 void initialize_process_table(ProcessTable*);
 void add_process_to_table(ProcessTable*, PCB);
 void remove_process_from_table(ProcessTable*, int);
@@ -64,9 +81,9 @@ void initialize_frame_table(FrameTable*);
 void initialize_process_page_table(PageTable* pt);
 
 void print_process_table(FILE *, ProcessTable);
-void print_process(PCB);
+void print_process(FILE*, PCB);
 void print_page(FILE*, Page);
-void print_process_page_table(FILE*, PCB);
+void print_process_page_table(FILE* fd, int pid, PageTable pgt[]);
 void print_frame_table(FILE*, FrameTable);
 
 #endif

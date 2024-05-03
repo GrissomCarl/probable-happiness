@@ -27,7 +27,7 @@
 #include "process_table.h"
 
 #define _ClockKEY_ 867530
-#define _RunTime_ 10;
+#define _RunTime_ 5;
 
 typedef struct
 {
@@ -53,7 +53,12 @@ enum requestFlag
 static int msqid;
 static int clockShmID;
 My_Timer *systemClock;
+
 FILE *logFile;
+char fileName[101];
+int maxProcesses;
+int maxSimultaneous;
+int launchInterval;
 
 /* Signal Functions */
 static void my_handler(int s);
@@ -72,4 +77,5 @@ int launch_new_process(int, int);
 void print_process_table(FILE *, ProcessTable);
 void print_status_update(FILE*, ProcessTable, FrameTable);
 void print_status(FILE*, ProcessTable, FrameTable);
+
 #endif

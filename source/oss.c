@@ -11,10 +11,6 @@
 
 enum terminated notTerminated = true;
 
-int maxProcesses = 5;
-int maxSimultaneous = 5;
-int launchInterval = 0;
-
 int main(int argc, char const *argv[])
 {
 
@@ -89,7 +85,7 @@ int main(int argc, char const *argv[])
   int totalFaults = 0;
 
   /* - end initialize support variables and options - */
-  FILE *logFile = fopen("oss_log", "w+");
+  logFile = fopen("oss_log", "w+");
   /* -------------- start main loop ----------------- */
   do
   {
@@ -551,4 +547,108 @@ void print_process_table(FILE *fd, ProcessTable pt)
     int blocked = pt.process[i].blocked;
     fprintf(fd, format, i, occupied, pid, startSec, startNano, blocked);
   }
+}
+
+
+void print_usage(const char *name)
+{
+  fprintf(stderr, "%s %s ", "usage:", name);
+  fprintf(stderr, "%s\n", "[-h] [-n proc] [-s simul] [-i intervalInMsToLaunchChildren] [-f logfile]");
+  fprintf(stderr, "\t%s\n", "h -- help: prints help and usage information");
+  fprintf(stderr, "\t%s\n", "n -- proc: the total number of processes to spawn valid values are 1 - 100.");
+  fprintf(stderr, "\t%s\n", "s -- simul: the number of processes to run simultaneously valid values 1 - 18.");
+  fprintf(stderr, "\t%s\n", "i -- intervalInMsToLaunchChildren: the minimum amount of time in milliseconds between child processes being launched. Valid values are 0 - 1000");
+  fprintf(stderr, "\t%s %s %s\n", "f -- logfile: the path to log file where", name, "output is written in addition to stdout");
+  fprintf(stderr, "\t\t%s\n\n", "log file has a path limit of 100 chars.");
+  fprintf(stderr, "%s %s ", name, "has a runtime limit of 5 real world seconds. Clock time reported by");
+  fprintf(stderr, "%s %s\n\n", name, "is an estimated and not accurate with a real world clock.\n");
+}
+
+int assign_parameter(char *s, int *set)
+{
+  return sscanf(s, "%d", set);
+}
+
+int get_options(int argc, char *const argv[], char *cmd_options)
+{
+  if (2 > argc)
+  {
+    print_usage(argv[0]);
+    return EXIT_FAILURE;
+  }
+  char opt;
+  int proc_set = 0;
+  int simul_set = 0;
+  int limit_set = 0;
+  int iterval_set = 0;
+  int failure = 0;
+
+  while (-1 != (opt = getopt(argc, argv, cmd_options)))
+  {
+    switch (opt)
+    {
+    case 'h':
+      break;
+    case 'n':
+      // create and check for limit of number of processes
+      // assign value to proc
+      proc_set = assign_parameter(optarg, &maxProcesses);
+      // error check
+      if ((0 >= proc_set) || (0 > maxProcesses) || (100 < maxProcesses))
+      {
+        fprintf(stderr, "-n proc - invalid parameter: %s\n", optarg);
+        failure = 1;
+      }
+      break;
+
+    case 's':
+      // assign value to simul
+      simul_set = assign_parameter(optarg, &maxSimultaneous);
+      // error check
+      if ((0 >= simul_set) || (0 > maxSimultaneous) || (18 < maxSimultaneous))
+      {
+        fprintf(stderr, "-s simul - invalid parameter: %s\n", optarg);
+        failure = 1;
+      }
+      break;
+
+    case 'i':
+      // assign value to limit
+      iterval_set = assign_parameter(optarg, &launchInterval);
+      // error check
+      if ((0 >= iterval_set) ||
+          (0 > launchInterval) ||
+          (100000 < launchInterval))
+      {
+        fprintf(stderr, "-i intervalInMsToLaunchChildren - invalid parameter: %s\n",optarg);
+        failure = 1;
+      }
+      break;
+    case 'f':
+      int length = sscanf(optarg, "%s", &logFile);
+      if (0 >= length)
+      {
+        printf("failed to set log file path: %s\n", optarg);
+        failure = 1;
+      }
+      break;
+
+    case '?':
+      // invalid option entered
+      printf("Invalid option supplied: %c\n", optopt);
+      failure = 1;
+      break;
+    default:
+      break;
+    }
+  }
+  if (failure == 1)
+  {
+    return EXIT_SUCCESS;
+  }
+  else
+  {
+    print_usage(argv[0]);
+  }
+  return EXIT_FAILURE;
 }

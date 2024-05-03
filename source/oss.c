@@ -11,8 +11,8 @@
 
 enum terminated notTerminated = true;
 
-int maxProcesses = 0;
-int maxSimultaneous = 0;
+int maxProcesses = 5;
+int maxSimultaneous = 5;
 int launchInterval = 0;
 
 int main(int argc, char const *argv[])
@@ -98,67 +98,91 @@ int main(int argc, char const *argv[])
     /* check for blocked processes */
     if (bq.head != bq.tail)
     {
-      if (currentSimultaneous == (bq.tail - bq.head)){
+      if (currentSimultaneous == (bq.tail - bq.head))
+      {
         My_Timer unblockTime = {bq.list[bq.head].unblockSec, bq.list[bq.head].unblockNano};
         int blockIncrement = timer_diff_in_nano(unblockTime, *systemClock);
         increment_timer(systemClock, blockIncrement);
       }
       // if blocked process request can be satisfied
+
       My_Timer unblockTime = {bq.list[bq.head].unblockSec, bq.list[bq.head].unblockNano};
       if (ta_greater_than_equal_tb(unblockTime, *systemClock))
       {
 
-        int rpIndex = bq.list[bq.head].index; 
+        int rpIndex = bq.list[bq.head].index;
         int rpPage = (bq.list[bq.head].address) / 1024;
         int rpAddress = bq.list[bq.head].address;
         int rpPID = pt.process[rpIndex].pid;
 
+        /* Frame management scheme */
+        int swapableFrame = 0;
+        for (int i = 0; i < ft.size; i++)
+        {
+          int index = ft.nextFrame;
+          if (1 == ft.page[index].scBit)
+          {
+            ft.page[index].scBit = 0;
+          }
+          else
+          {
+            swapableFrame = (ft.nextFrame + i) % ft.size;
+            break;
+          }
+        }
+        ft.nextFrame = (swapableFrame + 1) % ft.size;
+
         // log frame swap
         char *format_9 = "%s: Clearing Frame %d and swapping in process %d page %d\n";
-        fprintf(stdout, format_9, argv[0], ft.nextFrame, rpPID, rpPage);
-        fprintf(logFile, format_9, argv[0], ft.nextFrame, rpPID, rpPage);
+        fprintf(stdout, format_9, argv[0], swapableFrame, rpPID, rpPage);
+        fprintf(logFile, format_9, argv[0], swapableFrame, rpPID, rpPage);
 
         // if write request log write has happened
-        if (bq.list[bq.head].request == p_read){
+        if (bq.list[bq.head].request == p_read)
+        {
           // if read log data ready
-        char *format_10 = "%s: Address %d in Frame %d, giving data to process %d at time %u:%.09u\n";
-        fprintf(stdout, format_10, argv[0], rpAddress, ft.nextFrame, rpPID, systemClock->sec, systemClock->nano);
-        fprintf(logFile, format_10, argv[0], rpAddress, ft.nextFrame, rpPID, systemClock->sec, systemClock->nano);
-        } else {
+          char *format_10 = "%s: Address %d in Frame %d, giving data to process %d at time %u:%.09u\n";
+          fprintf(stdout, format_10, argv[0], rpAddress, swapableFrame, rpPID, systemClock->sec, systemClock->nano);
+          fprintf(logFile, format_10, argv[0], rpAddress, swapableFrame, rpPID, systemClock->sec, systemClock->nano);
+        }
+        else
+        {
           char *format_6 = "%s: Address %d in Frame %d, writing data to frame at time %u:%.09u\n";
-          fprintf(stdout, format_6, argv[0], rpAddress, ft.nextFrame, rpPID, systemClock->sec, systemClock->nano);
-          fprintf(logFile, format_6, argv[0], rpAddress, ft.nextFrame, rpPID, systemClock->sec, systemClock->nano);
+          fprintf(stdout, format_6, argv[0], rpAddress, swapableFrame, rpPID, systemClock->sec, systemClock->nano);
+          fprintf(logFile, format_6, argv[0], rpAddress, swapableFrame, rpPID, systemClock->sec, systemClock->nano);
 
           char *format_7 = "%s: Indicating to process %d that write has happened to address %d\n";
           fprintf(stdout, format_7, argv[0], rpPID, rpAddress);
           fprintf(logFile, format_7, argv[0], rpPID, rpAddress);
 
           char *format_8 = "Dirty bit of frame %d set\n";
-          fprintf(stdout, format_8, ft.nextFrame);
-          fprintf(logFile, format_8, ft.nextFrame);
+          fprintf(stdout, format_8, swapableFrame);
+          fprintf(logFile, format_8, swapableFrame);
         }
-                // mark dirty bit if write
+
+        // update frame table
+        // mark dirty bit if write, clear if read
         if (bq.list[bq.head].request == p_write)
         {
-          ft.page[ft.nextFrame].dirtyBit = 1;
+          ft.page[swapableFrame].dirtyBit = 1;
         }
-        // update frame table
-        ft.page[ft.nextFrame].occupied = 1;
-        ft.page[ft.nextFrame].id = rcvBuffer.pid;
-        pt.process[rpIndex].page.page[rpPage] = ft.nextFrame;
+        else
+        {
+          ft.page[swapableFrame].dirtyBit = 0;
+        }
+        ft.page[swapableFrame].occupied = 1;
+        ft.page[swapableFrame].id = rpPID;
+        ft.page[swapableFrame].scBit = 1;
+        pt.process[rpIndex].page.page[rpPage] = swapableFrame;
         bq.head = (bq.head + 1) % bq.size;
-        
-        // implements FIFO queue
-        ft.nextFrame = (ft.nextFrame + 1) % ft.size;
-        
+
         // Notify requesting processes request completed
         sndBuffer.mtype = rcvBuffer.pid;
         sndBuffer.message = 1;
         send_message(&sndBuffer);
-
       }
     }
-    
+
     /* launch children if possible */
     if (launch_new_process(currentSimultaneous, launchedProcesses))
     {
@@ -179,8 +203,8 @@ int main(int argc, char const *argv[])
 
     /* increment timer */
     increment_timer(systemClock, 100);
-    //print_status_update(stdout, pt, ft);
-        
+    // print_status_update(stdout, pt, ft);
+
     if (-1 == x) // no message or an error has occured
     {
       if (errno != ENOMSG)
@@ -271,15 +295,16 @@ int main(int argc, char const *argv[])
         sndBuffer.message = 1;
         send_message(&sndBuffer);
       }
-      else { // Address in not in memory, block until
+      else
+      { // Address in not in memory, block until
         // log pagefault
         totalFaults += 1;
         char *format_2 = "%s: Address %d is not in Frame, pagefault\n";
         fprintf(stdout, format_2, argv[0], rcvBuffer.message);
         fprintf(logFile, format_2, argv[0], rcvBuffer.message);
         My_Timer tempUnblockTime = {systemClock->sec, systemClock->nano};
-        add_nanoseconds(&tempUnblockTime, (14*MILLION));
-        
+        add_nanoseconds(&tempUnblockTime, (14 * MILLION));
+
         BlockedProcess tempBP;
         tempBP.index = ptIndex;
         tempBP.address = rcvBuffer.message;
@@ -292,13 +317,12 @@ int main(int argc, char const *argv[])
         else if (request == p_write)
         {
           tempBP.request = -1;
-        } 
+        }
 
         // add process to blocked queue
         bq.list[bq.tail] = tempBP;
         bq.tail = (bq.tail + 1) % bq.size;
       }
-
     }
 
     /* check for terminated children */
@@ -325,14 +349,15 @@ int main(int argc, char const *argv[])
         if (-1 != temp)
         {
           ft.page[temp].occupied = 0;
+          ft.page[temp].dirtyBit = 0;
+          ft.page[temp].scBit = 0;
         }
         pt.process[termedIndex].page.page[i] = -1;
       }
       currentSimultaneous -= 1;
       /* increment timer */
-        increment_timer(systemClock, 100);
-        //print_status_update(stdout, pt, ft);
-        
+      increment_timer(systemClock, 100);
+      // print_status_update(stdout, pt, ft);
     }
     else if (-1 == termedProcess)
     {
@@ -349,7 +374,7 @@ int main(int argc, char const *argv[])
   fprintf(stdout, "Total Writes: %d\n", totalWrites);
   fprintf(stdout, "Total Errors: %d\n", totalErrors);
   fprintf(stdout, "Total Faults: %d\n", totalFaults);
-  fprintf(stdout, "Faults Per Access: %f\n", (double)(totalFaults)/(double)(totalRequests));
+  fprintf(stdout, "Faults Per Access: %f\n", (double)(totalFaults) / (double)(totalRequests));
   fprintf(stdout, "Processes remaining: %d\n", (maxProcesses - terminatedProcesses));
 
   float accessPerSecond = ((float)(totalRequests) / (double)(timer_in_nanoseconds(*systemClock))) * BILLION;
@@ -359,7 +384,8 @@ int main(int argc, char const *argv[])
   /* --------------- start shutdown ----------------- */
   /* collect remaining messages if any */
   int remainingMessages = msgrcv(msqid, &rcvBuffer, sizeof(rcvBuffer), getpid(), IPC_NOWAIT);
-  while (-1 != remainingMessages) {
+  while (-1 != remainingMessages)
+  {
     remainingMessages = msgrcv(msqid, &rcvBuffer, sizeof(rcvBuffer), getpid(), IPC_NOWAIT);
   };
   /* --------- kill Children ---------- */
@@ -425,11 +451,6 @@ static void my_handler(int s)
   errno = errsave;
 }
 
-
-
-
-
-
 static int create_shm()
 {
   int shmid = shmget(_ClockKEY_, sizeof(My_Timer), 0644 | IPC_CREAT);
@@ -470,7 +491,7 @@ int launch_new_process(int cs, int lp)
 {
   int launch = 0;
   static My_Timer nextLaunch = {0};
-  if (ta_greater_than_equal_tb(nextLaunch, *systemClock))
+  if (ta_greater_than_equal_tb(*systemClock, nextLaunch))
   {
     if ((cs < maxSimultaneous) && lp < maxProcesses)
     {
@@ -486,7 +507,7 @@ void print_status_update(FILE *fd, ProcessTable pt, FrameTable ft)
   static My_Timer printTimer = {0};
   if (ta_greater_than_equal_tb(printTimer, *systemClock))
   {
-    print_status(fd,pt, ft);
+    print_status(fd, pt, ft);
     print_status(stdout, pt, ft);
     add_nanoseconds(&printTimer, HALF_BILLION);
     printf("next status print: %u:%09d", systemClock->sec, systemClock->nano);
@@ -501,25 +522,26 @@ PCB create_new_process(int pid, My_Timer t)
   return temp;
 }
 
-void print_status(FILE *fd, ProcessTable pt, FrameTable ft){
-    print_process_table(fd, pt);
-    for (int i = 0; i < pt.size; i++)
+void print_status(FILE *fd, ProcessTable pt, FrameTable ft)
+{
+  print_process_table(fd, pt);
+  for (int i = 0; i < pt.size; i++)
+  {
+    if (1 == pt.process[i].occupied)
     {
-      if (1 == pt.process[i].occupied)
-      {
-        // print_process_page_table(stdout, pt.process[i]);
-        print_process_page_table(fd, pt.process[i].pid, &pt.process[i].page);
-      }
+      // print_process_page_table(stdout, pt.process[i]);
+      print_process_page_table(fd, pt.process[i].pid, &pt.process[i].page);
     }
-    print_frame_table(fd, ft);
+  }
+  print_frame_table(fd, ft);
 }
 
 void print_process_table(FILE *fd, ProcessTable pt)
 {
- 
+
   fprintf(fd, "Process Table:\n");
   fprintf(fd, "| Entry | Occupied |    PID   |  StartS |    StartN    | Blocked |\n");
-  char* format = "|%4d   |%5d     |%8d  |%5u    |   %09d  |%5d    |\n"; 
+  char *format = "|%4d   |%5d     |%8d  |%5u    |   %09d  |%5d    |\n";
   for (int i = 0; i < pt.size; i++)
   {
     int occupied = pt.process[i].occupied;
@@ -527,6 +549,6 @@ void print_process_table(FILE *fd, ProcessTable pt)
     unsigned startSec = pt.process[i].startSeconds;
     unsigned startNano = pt.process[i].startNano;
     int blocked = pt.process[i].blocked;
-    fprintf(fd, format, i , occupied, pid, startSec, startNano, blocked); 
+    fprintf(fd, format, i, occupied, pid, startSec, startNano, blocked);
   }
 }

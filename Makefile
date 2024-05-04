@@ -29,4 +29,4 @@ test_up: test_up.o
 
 .PHONY: clean
 clean:
-	/bin/rm -f *.o *_log oss user_process
+	/bin/rm -f *.o oss user_process

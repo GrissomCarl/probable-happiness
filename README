@@ -1,3 +1,21 @@
 Operating System Simulation v6 Memory Paging
 
-Operating System Simulator will simulate memory paging with up to 18 simultaneous processes. 
+Operating System Simulator will simulate memory paging with up to 18 simultaneous processes, and 100 total processes.
+page replacement is done with a clock algorithm. All requirements have been meet and program seems to run and specified.
+
+
+
+usage: ./oss [-h] [-n proc] [-s simul] [-i intervalInMsToLaunchChildren] [-f logfile]
+        h -- help: prints help and usage information
+        n -- proc: the total number of processes to spawn valid values are 1 - 100.
+        s -- simul: the number of processes to run simultaneously valid values 1 - 18.
+        i -- intervalInMsToLaunchChildren: the minimum amount of time in milliseconds between child processes being launched. Valid values are 0 - 1000
+        f -- logfile: the path to log file where ./oss output is written in addition to stdout
+                log file has a path limit of 100 chars.
+
+./oss has a runtime limit of 5 real world seconds. Clock time reported by ./oss is an estimated and not accurate with a real world clock.
+
+example: ./oss -n50 -s2 -i40 -f logfile
+
+The above example will run oss for 5 seconds or the completion of 50 processes, with upto o2 simultaneous processes at once. Processes will launch no closer than 40 ms, and oss will log output to stdout and logfile. user processes will log
+output tp a file "process_PID_log.

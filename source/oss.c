@@ -11,8 +11,14 @@
 
 enum terminated notTerminated = true;
 
-int main(int argc, char const *argv[])
+int main(int argc, char *argv[])
 {
+
+  /* get run options */
+  if (-1 == get_options(argc, argv, "hn:s:i:f:"))
+  {
+    return EXIT_FAILURE;
+  }
 
   /* ------ setup signal handling ------ */
   // set up interrupt signals
@@ -29,6 +35,7 @@ int main(int argc, char const *argv[])
     return EXIT_FAILURE;
   }
   /* ---- end setup signal handling ---- */
+
 
   /* ------ setup message queue ------ */
   char *msqFile = "msg_queue.txt";
@@ -71,7 +78,10 @@ int main(int argc, char const *argv[])
   enum requestFlag request;
   Msg_Buffer rcvBuffer;
   Msg_Buffer sndBuffer;
-
+  My_Timer launchTimer;
+  My_Timer printTimer;
+  set_timer(&launchTimer, 0, 0);
+  set_timer(&printTimer, 0, 0);
   // process count variables
   int currentSimultaneous = 0;
   int terminatedProcesses = 0;
@@ -85,25 +95,24 @@ int main(int argc, char const *argv[])
   int totalFaults = 0;
 
   /* - end initialize support variables and options - */
-  logFile = fopen("oss_log", "w+");
+  logFile = fopen(fileName, "w");
   /* -------------- start main loop ----------------- */
   do
   {
-    print_status(stdout, pt, ft);
-
     /* check for blocked processes */
     if (bq.head != bq.tail)
     {
-      if (currentSimultaneous == (bq.tail - bq.head))
+      if (maxSimultaneous == (bq.tail - bq.head))
       {
         My_Timer unblockTime = {bq.list[bq.head].unblockSec, bq.list[bq.head].unblockNano};
         int blockIncrement = timer_diff_in_nano(unblockTime, *systemClock);
         increment_timer(systemClock, blockIncrement);
+        print_status_update(logFile, pt, ft, &printTimer);
       }
       // if blocked process request can be satisfied
 
       My_Timer unblockTime = {bq.list[bq.head].unblockSec, bq.list[bq.head].unblockNano};
-      if (ta_greater_than_equal_tb(unblockTime, *systemClock))
+      if (ta_greater_than_equal_tb(*systemClock, unblockTime))
       {
 
         int rpIndex = bq.list[bq.head].index;
@@ -127,6 +136,14 @@ int main(int argc, char const *argv[])
           }
         }
         ft.nextFrame = (swapableFrame + 1) % ft.size;
+
+        // update process page being swaped out page table
+        int swpIndex = find_process_index(pt, ft.page[swapableFrame].id);
+        for (int i = 0; i < 64; i++) {
+          if ( swapableFrame == pt.process[swpIndex].page.page[i]){
+            pt.process[swpIndex].page.page[i] = -1;
+          }
+        }
 
         // log frame swap
         char *format_9 = "%s: Clearing Frame %d and swapping in process %d page %d\n";
@@ -156,6 +173,7 @@ int main(int argc, char const *argv[])
           fprintf(logFile, format_8, swapableFrame);
         }
 
+        
         // update frame table
         // mark dirty bit if write, clear if read
         if (bq.list[bq.head].request == p_write)
@@ -180,7 +198,7 @@ int main(int argc, char const *argv[])
     }
 
     /* launch children if possible */
-    if (launch_new_process(currentSimultaneous, launchedProcesses))
+    if (launch_new_process(currentSimultaneous, launchedProcesses, &launchTimer))
     {
       pid_t pid = fork();
       if (0 == pid)
@@ -195,11 +213,11 @@ int main(int argc, char const *argv[])
 
     /* check for messages */
     int x = msgrcv(msqid, &rcvBuffer, sizeof(rcvBuffer), getpid(), IPC_NOWAIT);
-    totalRequests += 1;
+    
 
     /* increment timer */
     increment_timer(systemClock, 100);
-    // print_status_update(stdout, pt, ft);
+    print_status_update(logFile, pt, ft, &printTimer);
 
     if (-1 == x) // no message or an error has occured
     {
@@ -211,6 +229,7 @@ int main(int argc, char const *argv[])
     }
     else if (0 < x) // message received, proccess message
     {
+      totalRequests += 1;
       // get index of process making request
       int ptIndex = find_process_index(pt, rcvBuffer.pid);
       // get the page the process is requesting
@@ -353,7 +372,7 @@ int main(int argc, char const *argv[])
       currentSimultaneous -= 1;
       /* increment timer */
       increment_timer(systemClock, 100);
-      // print_status_update(stdout, pt, ft);
+      print_status_update(logFile, pt, ft, &printTimer);
     }
     else if (-1 == termedProcess)
     {
@@ -366,9 +385,9 @@ int main(int argc, char const *argv[])
   print_status(stdout, pt, ft);
   fprintf(stdout, "Run time: %u:%09d\n", systemClock->sec, systemClock->nano);
   fprintf(stdout, "Total Requests: %d\n", totalRequests);
-  fprintf(stdout, "Total Reads: %d\n", totalReads);
-  fprintf(stdout, "Total Writes: %d\n", totalWrites);
-  fprintf(stdout, "Total Errors: %d\n", totalErrors);
+  //fprintf(stdout, "Total Reads: %d\n", totalReads);
+  //fprintf(stdout, "Total Writes: %d\n", totalWrites);
+  //fprintf(stdout, "Total Errors: %d\n", totalErrors);
   fprintf(stdout, "Total Faults: %d\n", totalFaults);
   fprintf(stdout, "Faults Per Access: %f\n", (double)(totalFaults) / (double)(totalRequests));
   fprintf(stdout, "Processes remaining: %d\n", (maxProcesses - terminatedProcesses));
@@ -483,30 +502,28 @@ static int send_message(Msg_Buffer *buffer)
   return msgsnd(msqid, buffer, size, 0);
 }
 
-int launch_new_process(int cs, int lp)
+int launch_new_process(int cs, int lp, My_Timer *lt)
 {
   int launch = 0;
-  static My_Timer nextLaunch = {0};
-  if (ta_greater_than_equal_tb(*systemClock, nextLaunch))
+  if (ta_greater_than_equal_tb(*systemClock, *lt))
   {
     if ((cs < maxSimultaneous) && lp < maxProcesses)
     {
       launch = 1;
+      add_nanoseconds(lt, (launchInterval * MILLION));
     }
   }
-  add_nanoseconds(&nextLaunch, (launchInterval * MILLION));
   return launch;
 }
 
-void print_status_update(FILE *fd, ProcessTable pt, FrameTable ft)
+void print_status_update(FILE *fd, ProcessTable pt, FrameTable ft, My_Timer *prtm)
 {
-  static My_Timer printTimer = {0};
-  if (ta_greater_than_equal_tb(printTimer, *systemClock))
+  if (ta_greater_than_equal_tb(*systemClock, *prtm))
   {
     print_status(fd, pt, ft);
     print_status(stdout, pt, ft);
-    add_nanoseconds(&printTimer, HALF_BILLION);
-    printf("next status print: %u:%09d", systemClock->sec, systemClock->nano);
+    printf("next status print: %u:%09d", prtm->sec, prtm->nano);
+    add_nanoseconds(prtm, HALF_BILLION);
   }
 }
 
@@ -574,7 +591,7 @@ int get_options(int argc, char *const argv[], char *cmd_options)
   if (2 > argc)
   {
     print_usage(argv[0]);
-    return EXIT_FAILURE;
+    return -1;
   }
   char opt;
   int proc_set = 0;
@@ -582,7 +599,8 @@ int get_options(int argc, char *const argv[], char *cmd_options)
   int limit_set = 0;
   int iterval_set = 0;
   int failure = 0;
-
+  int length = 0;
+  
   while (-1 != (opt = getopt(argc, argv, cmd_options)))
   {
     switch (opt)
@@ -611,7 +629,6 @@ int get_options(int argc, char *const argv[], char *cmd_options)
         failure = 1;
       }
       break;
-
     case 'i':
       // assign value to limit
       iterval_set = assign_parameter(optarg, &launchInterval);
@@ -624,8 +641,9 @@ int get_options(int argc, char *const argv[], char *cmd_options)
         failure = 1;
       }
       break;
+
     case 'f':
-      int length = sscanf(optarg, "%s", &logFile);
+      length = sscanf(optarg, "%s", fileName);
       if (0 >= length)
       {
         printf("failed to set log file path: %s\n", optarg);
@@ -642,13 +660,14 @@ int get_options(int argc, char *const argv[], char *cmd_options)
       break;
     }
   }
-  if (failure == 1)
+  if (failure == 0)
   {
-    return EXIT_SUCCESS;
+    return 0;
   }
   else
   {
     print_usage(argv[0]);
+    return -1;
   }
-  return EXIT_FAILURE;
+  
 }

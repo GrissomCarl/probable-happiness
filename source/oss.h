@@ -11,6 +11,7 @@
 #define OSS_H
 
 #include <errno.h>
+#include <getopt.h>
 #include <limits.h>
 #include <signal.h>
 #include <stdio.h>
@@ -72,10 +73,13 @@ static int create_message_queue(key_t);
 static int send_message(Msg_Buffer *);
 
 /* OSS support functions */
+int get_options(int argc, char *const argv[], char *cmd_options);
+int assign_parameter(char *s, int *set);
+void print_usage(const char *name);
 PCB create_new_process(int, My_Timer);
-int launch_new_process(int, int);
+int launch_new_process(int, int, My_Timer*);
 void print_process_table(FILE *, ProcessTable);
-void print_status_update(FILE*, ProcessTable, FrameTable);
+void print_status_update(FILE*, ProcessTable, FrameTable, My_Timer*);
 void print_status(FILE*, ProcessTable, FrameTable);
 
 #endif

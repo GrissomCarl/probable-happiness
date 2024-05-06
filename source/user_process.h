@@ -23,6 +23,7 @@
 
 #include "my_timer.h"
 #include "user_process.h"
+#include "resources.h"
 
 #define _ClockKEY_ 867530
 
@@ -56,6 +57,8 @@ static key_t get_message_queue_key(char *file_path);
 static int attach_message_queue(key_t key);
 static int send_message(Msg_Buffer *buffer);
 static int attach_shm();
+static int request_random_resource(Allocation_Table, Allocation_Table);
+static int release_random_resource(Allocation_Table);
 
 /* Logging Functions */
 static void logRequest(FILE*, int, int, My_Timer);
@@ -64,6 +67,10 @@ static void logRequestStats(FILE*, int, int);
 static void writeLogRequest(int, int, My_Timer);
 static void writeLogResponse(int, My_Timer);
 static void writeLogRequestStats(int, int);
+
+
+
+
 
 /* Testing Functions */
 void test();

@@ -55,59 +55,37 @@ int main(int argc, char const *argv[])
   systemClock = (My_Timer *)(shmat(clockShmID, 0, 0));
   Msg_Buffer sndBuffer;
   Msg_Buffer rcvBuffer;
-  int requestCount = 0;
-  int checkTermination = requests_before_term_check();
-  sndBuffer.mtype = getppid();
-  sndBuffer.pid = getpid();
-  My_Timer requestTime;
-  My_Timer responseTime;
-  unsigned long requestWaitTime = 0;
+  
 
-  char logFileName[25];
-  int logFileNameSize = sprintf(logFileName, "process_%d_log", getpid());
-  logFile = fopen(logFileName, "w+");
-
-
-  fprintf(logFile, "termination check after %d requests\n", checkTermination);
   /* main loop */
   do
   {
-    /* generate memory request */
-    int request = getRequest();
-    int requestType = determineReadWrite();
-    requestTime = copy_timer(*systemClock);
-    writeLogRequest(requestType, request, requestTime);
+    /* generate resource request */
+    int request = 1; 
 
     /* send request to oss */
     sndBuffer.message = request;
-    sndBuffer.rtype = requestType;
     send_message(&sndBuffer);
 
     /* wait for response */
     int rcvStatus = msgrcv(msqid, &rcvBuffer, sizeof(Msg_Buffer), getpid(), 0);
-    responseTime = copy_timer(*systemClock);
-    writeLogResponse(request, responseTime);
-    requestCount += 1;
-    requestWaitTime += timer_diff_in_nano(responseTime, requestTime);
-
+    
+    int terminationTime = 1; 
     /* check for termination */
-    if (requestCount == checkTermination)
+    if (terminationTime)
     {
       int termChoice = going_to_terminate();
       if (1 == termChoice)
       {
-        fprintf(logFile, "request count: %d ... terminating\n", requestCount);
         state = terminated;
       } else {
-        checkTermination += requests_before_term_check();
-        fprintf(logFile, "request count: %d ... next check after %d\n", requestCount, checkTermination);
+       
       }
     }
 
   } while (state == running);
   /* end main loop */
 
-  writeLogRequestStats(requestCount, requestWaitTime);
   fclose(logFile);
 
   /* detach shared memory */
@@ -288,7 +266,7 @@ static int determineReadWrite()
   return type;
 }
 
-static int getRandom(int min, int max)
+static int get_random(int min, int max)
 {
   // returns a random number between min and max
   int randValue = rand();
@@ -369,3 +347,36 @@ void test()
   printf("offset min: %d\noffset Max: %d\noffset Avg: %d\n", offsetMin, offsetMax, offsetAvg);
 
 }
+
+int request_random_resource(Allocation_Table held, Allocation_Table max)
+{
+  int available = 0;
+  int request = -1;
+  for (int i = 0; i < held.size; i++)
+  {
+    request = (int)get_random(0, held.size);
+    if (max.max[i] > held.max[request])
+    {
+      available = 1;
+      break;
+    }
+  }
+  return request;
+}
+
+int release_random_resource(Allocation_Table held)
+{
+  int available = 0;
+  int release = -1;
+  for (int i = 0; i < held.size; i++)
+  {
+    release = (int)get_random(0, held.size);
+    if (0 < held.max[release])
+    {
+      available = 1;
+      break;
+    }
+  }
+  return release;
+}
+

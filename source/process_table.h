@@ -42,6 +42,8 @@ typedef struct {
   int blocked;
   int startSeconds; // time when forked
   int startNano;    // time when forked
+  int blockedUntilSeconds;
+  int BlockedUntilNanoseconds;
   PageTable page;
 } PCB;
 

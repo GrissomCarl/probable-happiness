@@ -29,6 +29,8 @@ void initialize_process_table(ProcessTable *p)
     p->process[i].startSeconds = 0;
     p->process[i].startNano = 0;
     p->process[i].blocked = 0;
+    p->process[i].blockedUntilSeconds = 0;
+    p->process[i].BlockedUntilNanoseconds = 0;
     initialize_process_page_table(&p->process[i].page);
   }
 }
